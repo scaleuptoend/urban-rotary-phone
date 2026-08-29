@@ -1,0 +1,1558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="description" content="QuickBill - simple restaurant billing and sales tracker">
+<title>QuickBill — Restaurant Billing</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QuickBill">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--primary:#111827;--soft:#f3f4f6;--danger:#dc2626;--success:#15803d;--ease:cubic-bezier(.22,.61,.36,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;touch-action:manipulation}button{cursor:pointer}body{min-height:100vh}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(.93)}70%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes flash{0%{color:var(--success)}100%{color:var(--text)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}html{scroll-behavior:auto}}
+.app{max-width:1050px;margin:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.topbar{background:var(--primary);color:#fff;padding:calc(15px + env(safe-area-inset-top)) 18px 15px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px #0002}
+.topbar-inner{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:21px;font-weight:850;letter-spacing:-.4px}.tag{font-size:11px;color:#cbd5e1;margin-top:2px}
+.shop-date{text-align:right;font-size:12px;color:#e5e7eb}
+.nav{position:sticky;top:var(--topbar-h,64px);z-index:19;background:#fff;border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr)}
+.nav button{border:0;background:#fff;padding:13px 8px;color:var(--muted);font-size:14px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-bottom:3px solid transparent;transition:color .18s var(--ease),border-color .22s var(--ease)}
+.nav button .nav-icon{font-size:16px;line-height:1}
+.nav button.active{color:var(--text);border-bottom-color:var(--text)}
+main{padding:16px}.page{display:none}.page.active{display:block;animation:fadeInUp .28s var(--ease)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 7px #00000008}
+.card h2,.card h3{margin:0 0 13px}.card h2{font-size:18px}.card h3{font-size:16px}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.food{border:1px solid var(--line);background:#fff;border-radius:14px;padding:16px 14px;text-align:left;min-height:92px;width:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;will-change:transform;transition:transform .16s cubic-bezier(.34,1.56,.64,1),box-shadow .18s var(--ease),border-color .18s var(--ease),background-color .16s var(--ease)}
+.food:hover{box-shadow:0 4px 14px #0000000d;border-color:#d1d5db;background:var(--soft)}.food:active{transform:scale(.95);background:var(--soft);transition-duration:.06s}.food-name{font-weight:800;font-size:17px;line-height:1.25}.food-price{font-size:13.5px;color:var(--muted);font-weight:650}
+.primary:active,.pay:active,.qty button:active,.secondary:active,.delete:active{transform:scale(.94)}button:disabled{opacity:.55;cursor:not-allowed}
+.food.bump{animation:bump .32s cubic-bezier(.34,1.56,.64,1)}
+.food{position:relative}
+.food-badge{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--success);color:#fff;font-size:13px;font-weight:850;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0003;animation:popIn .18s var(--ease)}
+.cart-empty{padding:14px 0;color:var(--muted);text-align:center;animation:fadeInUp .22s var(--ease)}
+.cart-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);animation:fadeInUp .22s var(--ease)}
+.cart-row:last-child{border-bottom:0}.cart-name{font-weight:750;font-size:15px}.cart-sub{font-size:13px;color:var(--muted);margin-top:2px;transition:color .15s var(--ease)}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:40px;height:40px;border:0;border-radius:9px;background:var(--soft);font-weight:900;font-size:17px;transition:transform .16s cubic-bezier(.34,1.56,.64,1),background-color .13s var(--ease)}.qty b{min-width:18px;text-align:center;font-size:15px}
+.amount{font-weight:800;font-size:15px;min-width:70px;text-align:right;transition:color .15s var(--ease)}.bill-total{display:flex;justify-content:space-between;align-items:center;padding-top:14px;margin-top:4px;border-top:1px solid var(--line);font-size:21px;font-weight:850}
+.bill-total #billTotal.bump{animation:flash .5s var(--ease)}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}.pay{border:1px solid var(--line);background:#fff;border-radius:10px;padding:13px;font-size:15px;font-weight:800;min-height:46px;transition:background-color .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease)}.pay.selected{background:var(--primary);color:#fff;border-color:var(--primary)}
+.primary{width:100%;border:0;background:var(--primary);color:#fff;border-radius:11px;padding:15px;font-size:15.5px;font-weight:850;min-height:50px;margin-top:12px;transition:transform .15s var(--ease),opacity .15s var(--ease)}.secondary{border:1px solid var(--line);background:#fff;border-radius:9px;padding:11px 14px;font-size:14.5px;font-weight:750;min-height:42px;transition:transform .15s var(--ease)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.stat-label{font-size:13px;color:var(--muted)}.stat-value{font-size:26px;font-weight:850;margin-top:6px}
+.report-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.report-row:last-child{border-bottom:0}
+.report-row>div:first-child{min-width:0;flex:1}
+.report-row>div:last-child{flex-shrink:0}
+.report-row.tappable{cursor:pointer;transition:background-color .15s var(--ease)}.report-row.tappable:active{background:var(--soft)}
+.item-tag{display:inline-block;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-left:7px;vertical-align:middle}
+.item-tag.top{background:#dcfce7;color:#166534}.item-tag.low{background:#fee2e2;color:#991b1b}
+.report-chevron{color:var(--muted);font-size:16px;margin-left:8px}
+.hour-row{padding:9px 0;border-bottom:1px solid var(--line)}.hour-row:last-child{border-bottom:0}
+.hour-row-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px}
+.hour-row-top .hour-label{font-weight:750}.hour-row-top .hour-value{font-weight:800}
+.hour-bar-track{height:6px;background:var(--soft);border-radius:999px;margin-top:6px;overflow:hidden}
+.hour-bar-fill{height:100%;background:var(--primary);border-radius:999px}
+.hour-row.peak .hour-label::after{content:" 🔥";font-size:11px}
+.stat-mini-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.stat-mini-row span{color:var(--muted)}.stat-mini-row b{text-align:right;flex-shrink:0}
+.stat-mini-row:last-child{border-bottom:0}.stat-mini-row b{font-size:14.5px}
+.report-name{font-weight:750;font-size:15px;overflow-wrap:anywhere}.report-meta{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.report-value{font-weight:800;font-size:15px;white-space:nowrap}
+.meal-row{padding:12px 0;border-bottom:1px solid var(--line)}.meal-row:last-child{border-bottom:0}
+.meal-row-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.meal-name{font-weight:800;font-size:15px}.meal-name .meal-emoji{margin-right:6px}
+.meal-value{font-size:13px;color:var(--muted);font-weight:650;white-space:nowrap}
+.meal-bar-track{background:var(--soft);border-radius:999px;height:8px;overflow:hidden}
+.meal-bar-fill{height:100%;border-radius:999px;background:var(--primary);transition:width .3s var(--ease)}
+.meal-pct{font-size:12px;color:var(--muted);margin-top:5px;text-align:right}
+.trend-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+.trend-kpi{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 10px;min-width:0}
+.trend-kpi-label{font-size:10.5px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.35px}
+.trend-kpi-value{font-size:17px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trend-kpi-sub{font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trend-wrap{position:relative;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fafafa,#fff);padding:14px 10px 8px;overflow:hidden}
+.trend-grid{position:absolute;left:10px;right:10px;top:14px;bottom:34px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.trend-grid-line{border-top:1px dashed #e5e7eb}
+.trend-svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.trend-line{fill:none;stroke:var(--primary);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.26;transition:opacity .3s var(--ease)}
+.trend-dot{fill:var(--card);stroke:var(--primary);stroke-width:2;opacity:0;transform-origin:center;transition:opacity .3s var(--ease),r .2s var(--ease)}
+.trend-dot.show{opacity:1}
+.trend-dot.peak-dot{fill:var(--success);stroke:var(--success)}
+.trend-chart{display:flex;align-items:flex-end;gap:6px;height:180px;padding:6px 2px 28px;position:relative;z-index:1}
+.trend-bar-wrap{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;position:relative;cursor:pointer}
+.trend-chart.dense{gap:2px}
+.trend-chart.dense .trend-bar-wrap{min-width:4px}
+.trend-chart.dense .trend-label{font-size:9px}
+.trend-bar{width:100%;max-width:26px;background:linear-gradient(180deg,#d1d5db,#e5e7eb);border-radius:7px 7px 3px 3px;transition:height .55s var(--ease),transform .18s var(--ease),filter .18s var(--ease),box-shadow .25s var(--ease);min-height:3px;position:relative}
+.trend-bar-wrap:hover .trend-bar,.trend-bar-wrap:focus-within .trend-bar{filter:brightness(.96);box-shadow:0 4px 12px #11182718;transform:translateY(-2px)}
+.trend-chart.dense .trend-bar{max-width:10px;border-radius:4px 4px 1px 1px}
+.trend-bar.today{background:linear-gradient(180deg,#374151 0%,var(--primary) 100%);animation:trendPulse 2.4s ease-out infinite}
+.trend-bar.peak:not(.today){background:linear-gradient(180deg,#4ade80,var(--success))}
+@keyframes trendPulse{0%{box-shadow:0 0 0 0 #11182750}70%{box-shadow:0 0 0 7px #11182700}100%{box-shadow:0 0 0 0 #11182700}}
+.trend-bar-wrap:active .trend-bar{opacity:.75;filter:brightness(.95)}
+.trend-value{font-size:11px;font-weight:850;color:var(--text);margin-bottom:4px;opacity:0;transform:translateY(5px);transition:opacity .25s var(--ease),transform .25s var(--ease);white-space:nowrap}
+.trend-value.show{opacity:1;transform:translateY(0)}
+.trend-star{font-size:12px;line-height:1;margin-bottom:2px;color:var(--success);opacity:0;transform:scale(.4);transition:opacity .25s var(--ease),transform .35s var(--ease);height:12px}
+.trend-star.show{opacity:1;transform:scale(1)}
+.trend-label{position:absolute;bottom:0;font-size:11px;color:var(--muted);white-space:nowrap;transition:color .2s var(--ease),font-weight .2s var(--ease)}
+.trend-bar-wrap.is-today .trend-label{color:var(--text);font-weight:850}
+.trend-bar-wrap.is-selected .trend-label{color:var(--text);font-weight:900}
+.trend-bar-wrap.is-selected .trend-bar{box-shadow:0 0 0 2px #11182712,0 5px 14px #11182720}
+.trend-tooltip{position:absolute;z-index:5;bottom:38px;left:50%;transform:translateX(-50%) translateY(4px);background:var(--primary);color:#fff;border-radius:9px;padding:7px 9px;font-size:11px;font-weight:800;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s var(--ease),transform .15s var(--ease);box-shadow:0 4px 16px #0003}
+.trend-bar-wrap:hover .trend-tooltip,.trend-bar-wrap.is-selected .trend-tooltip{opacity:1;transform:translateX(-50%) translateY(0)}
+.trend-empty{color:var(--muted);text-align:center;padding:44px 0;font-size:15px;animation:fadeInUp .25s var(--ease)}
+.trend-avg-line{position:absolute;left:12px;right:12px;border-top:2px dashed #9ca3af;z-index:2;pointer-events:none;opacity:.85}
+.trend-avg-label{position:absolute;right:0;top:-18px;font-size:10.5px;font-weight:850;color:var(--muted);background:var(--card);padding:0 4px}
+.trend-legend{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:10.5px;color:var(--muted);font-weight:650}
+.trend-legend span{display:inline-flex;align-items:center;gap:5px}
+.trend-key{width:8px;height:8px;border-radius:999px;display:inline-block;background:var(--primary)}
+.trend-key.peak{background:var(--success)}
+.trend-key.avg{width:11px;height:0;border-top:2px dashed #9ca3af;border-radius:0}
+#trendMeta{transition:color .2s var(--ease);font-size:13px}
+.trend-table-wrap{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.trend-table-head{padding:10px 14px;background:var(--soft);font-size:10.5px;font-weight:850;color:var(--muted);text-transform:uppercase;letter-spacing:.35px}
+.trend-row{padding:12px 14px;border-top:1px solid var(--line)}
+.trend-row.is-today{background:#f9fafb}.trend-row.is-best{box-shadow:inset 3px 0 0 var(--success)}
+.trend-row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.trend-table-date{font-weight:800;font-size:13.5px}.trend-table-sub{display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.trend-row-right{text-align:right;flex-shrink:0}
+.trend-table-sales{font-weight:850;font-size:15px}
+.trend-change-pill{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px}
+.trend-up{color:var(--success);background:#dcfce7}.trend-down{color:var(--danger);background:#fee2e2}.trend-flat{color:var(--muted);background:var(--soft)}
+.trend-row-bar-track{height:5px;background:var(--soft);border-radius:999px;margin-top:9px;overflow:hidden}
+.trend-row-bar-fill{height:100%;background:var(--primary);border-radius:999px}
+.trend-row.is-best .trend-row-bar-fill{background:var(--success)}
+@media(max-width:520px){.trend-row{padding:11px 12px}.trend-table-date{font-size:13px}.trend-table-sales{font-size:14px}.trend-table-sub{font-size:10px}}
+@media(max-width:520px){
+  .trend-summary{gap:6px}.trend-kpi{padding:10px 8px}.trend-kpi-value{font-size:15px}
+  .trend-chart{height:168px;gap:4px}.trend-wrap{padding-left:8px;padding-right:8px}
+}
+.section-meta{font-size:12px;color:var(--muted);margin:-9px 0 13px;font-weight:650}
+.bill-row{align-items:flex-start}
+.bill-row-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.bill-action{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:750;min-height:auto;line-height:1}
+.bill-action.void-action{color:var(--danger);border-color:#fecaca}
+.bill-action.restore-action{color:var(--success);border-color:#bbf7d0}
+.void-tag{background:#fee2e2;color:#991b1b;font-size:10px;font-weight:850;padding:3px 7px;border-radius:999px;margin-left:7px;letter-spacing:.3px;vertical-align:middle}
+.cat-hidden-tag{background:var(--soft);color:var(--muted);font-size:10px;font-weight:850;padding:3px 7px;border-radius:999px;margin-left:7px;letter-spacing:.3px;vertical-align:middle}
+.voided-row{opacity:.55}
+.strike{text-decoration:line-through}
+.date-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.date-nav .secondary{padding:10px 18px;font-size:18px;line-height:1;min-height:44px}
+.date-nav-label{flex:1;text-align:center;font-weight:800}
+.toolbar{display:flex;gap:8px;margin-bottom:10px}.toolbar button{flex:1}.selected-filter{background:var(--primary)!important;color:#fff;border-color:var(--primary)!important}
+input,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:13px 14px;font-size:16px;outline:none;background:#fff;color:var(--text)}input:focus,select:focus{border-color:#9ca3af}
+#categoryTabs button{padding:12px 6px;font-size:14px;min-height:44px}
+.form-grid{display:grid;grid-template-columns:1fr 120px;gap:8px}.menu-manage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.menu-manage:last-child{border-bottom:0}
+.delete{border:0;background:#fee2e2;color:#991b1b;border-radius:9px;padding:9px 13px;font-size:14px;font-weight:750;min-height:40px}
+.muted{color:var(--muted);font-size:13px}.success{color:var(--success);font-weight:750}.danger{color:var(--danger)}
+.empty{color:var(--muted);padding:10px 0}.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s var(--ease),transform .25s var(--ease);z-index:50;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal-bg{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:18px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}.modal-bg.show{opacity:1;pointer-events:auto}.modal{background:#fff;border-radius:16px;width:min(430px,100%);padding:18px;transform:scale(.92);opacity:0;transition:transform .22s var(--ease),opacity .22s var(--ease)}.modal-bg.show .modal{transform:scale(1);opacity:1}.modal-actions{display:flex;gap:8px;margin-top:14px}.modal-actions button{flex:1}
+@media(max-width:520px){
+  /* Bottom-sheet pattern: easier to reach and dismiss with a thumb than a centered dialog */
+  .modal-bg{align-items:flex-end;padding:0}
+  .modal{width:100%;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);box-shadow:0 -6px 24px #00000022}
+  .modal-bg.show .modal{transform:translateY(0)}
+  .modal-actions button{min-height:48px}
+}
+@media(min-width:650px){main{padding:22px}.menu-grid{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:960px){.menu-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:420px){.cart-row{grid-template-columns:1fr auto}.amount{grid-column:2}.form-grid{grid-template-columns:1fr 100px}}
+@media(max-width:360px){.menu-grid{grid-template-columns:1fr}.food{min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;padding:14px 16px}}
+.backup-card{border-style:dashed}.backup-help{line-height:1.45;margin:-6px 0 13px}.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.backup-actions .secondary{font-weight:850}.backup-note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.4}@media(max-width:420px){.backup-actions{grid-template-columns:1fr}}
+.hidden{display:none!important}
+.install-btn{background:transparent;border:1px solid #ffffff40;color:#fff;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700}
+.collapse-btn{background:transparent;border:1px solid #ffffff40;color:#fff;border-radius:8px;width:36px;height:36px;font-size:14px;line-height:1;transition:transform .2s var(--ease),background-color .16s var(--ease)}
+.collapse-btn:active{transform:scale(.9);background:#ffffff20}
+.expand-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:30;background:var(--primary);color:#fff;border:0;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:750;box-shadow:0 3px 12px #0004;display:flex;align-items:center;gap:5px;transition:transform .15s var(--ease)}
+.expand-btn:active{transform:scale(.94)}
+body.header-hidden .topbar,body.header-hidden .nav{display:none}
+body.header-hidden main{padding-top:12px}
+.auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.auth-overlay.hidden{display:none}
+.auth-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 22px;width:min(380px,100%);box-shadow:0 8px 30px #0000001a;animation:fadeInUp .25s var(--ease)}
+.auth-card h1{font-size:22px;margin:0 0 4px;font-weight:850}
+.auth-card .muted{margin-bottom:18px}
+.auth-card input{margin-bottom:10px}
+.auth-error{color:var(--danger);font-size:13px;min-height:18px;margin:-2px 0 8px;font-weight:650}
+.auth-switch{text-align:center;margin-top:14px;font-size:13px;color:var(--muted)}
+.auth-switch button{background:none;border:0;color:var(--text);font-weight:750;text-decoration:underline;padding:0;min-height:auto}
+body.locked .app{display:none}
+.logout-btn{background:transparent;border:1px solid #ffffff40;color:#fff;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body class="locked">
+<div class="auth-overlay" id="authOverlay">
+ <div class="auth-card">
+  <h1 id="authTitle">Welcome back</h1>
+  <div class="muted" id="authSubtitle">Log in to QuickBill</div>
+  <input id="authEmail" type="email" placeholder="Email" autocomplete="username">
+  <input id="authPass" type="password" placeholder="Password" autocomplete="current-password">
+  <div class="auth-error" id="authError"></div>
+  <button class="primary" id="authSubmit" style="margin-top:2px">LOG IN</button>
+ </div>
+</div>
+<div class="app" id="appRoot">
+<header class="topbar" id="topbar"><div class="topbar-inner"><div><div class="brand">QuickBill</div><div class="tag">Simple restaurant billing</div></div><div style="display:flex;align-items:center;gap:12px"><div class="shop-date"><div id="dateText"></div></div><button class="install-btn hidden" id="installBtn">Install App</button><button class="logout-btn hidden" id="logoutBtn">Logout</button><button class="collapse-btn" id="collapseBtn" aria-label="Hide header" title="Hide header">▲</button></div></div></header>
+
+<nav class="nav" id="mainNav" aria-label="Main navigation">
+<button class="active" data-page="billing"><span class="nav-icon" aria-hidden="true">🧾</span>Billing</button>
+<button data-page="sales"><span class="nav-icon" aria-hidden="true">📊</span>Sales</button>
+<button data-page="menu"><span class="nav-icon" aria-hidden="true">🍽️</span>Menu</button>
+</nav>
+
+<button class="expand-btn hidden" id="expandBtn" aria-label="Show header" title="Show header">▾</button>
+
+<main>
+<section id="billing" class="page active">
+<div class="card">
+<h2>Menu</h2>
+<div class="toolbar" id="categoryTabs">
+ <button class="secondary" data-category="breakfast">Breakfast</button>
+ <button class="secondary" data-category="lunch">Lunch</button>
+ <button class="secondary" data-category="dinner">Dinner</button>
+</div>
+<div id="foodGrid" class="menu-grid"></div>
+</div>
+<div class="card hidden" id="billCard">
+<h2>Current Bill</h2>
+<div id="cart"></div>
+<div class="bill-total"><span>Total</span><span>₹<span id="billTotal">0</span></span></div>
+<div class="pay-grid"><button class="pay selected" id="cashBtn" data-pay="Cash">Cash</button><button class="pay" id="upiBtn" data-pay="UPI">UPI</button></div>
+<button class="primary" id="saveSale">SAVE SALE</button>
+</div>
+</section>
+
+<section id="sales" class="page">
+<div class="card" style="padding:11px 12px">
+<div class="date-nav">
+ <button class="secondary" id="prevDay" aria-label="Previous day">‹</button>
+ <div class="date-nav-label">
+  <div id="salesDateLabel">Today</div>
+  <div class="muted" id="salesDateSub" style="font-size:11px"></div>
+ </div>
+ <button class="secondary" id="nextDay" aria-label="Next day" disabled>›</button>
+</div>
+</div>
+<div class="stats">
+<div class="stat"><div class="stat-label" id="salesTotalLabel">Today's sales</div><div class="stat-value">₹<span id="salesTotal">0</span></div></div>
+<div class="stat"><div class="stat-label">Bills</div><div class="stat-value" id="billCount">0</div></div>
+<div class="stat"><div class="stat-label">Cash</div><div class="stat-value">₹<span id="cashTotal">0</span></div></div>
+<div class="stat"><div class="stat-label">UPI</div><div class="stat-value">₹<span id="upiTotal">0</span></div></div>
+<div class="stat" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between"><div><div class="stat-label" id="avgSpendLabel">Avg. customer spending</div><div class="stat-value" style="margin-top:3px">₹<span id="avgSpend">0</span></div></div><div class="muted" id="avgSpendMeta" style="font-size:12px;text-align:right"></div></div>
+</div>
+<div class="muted hidden" id="voidedNote" style="margin:9px 2px 0;font-size:12.5px"></div>
+<div class="card" style="padding:20px 18px 22px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+<h2 style="margin:0;font-size:21px">Trends</h2>
+<select id="trendRangeSelect" style="width:auto;min-width:0;padding:12px 34px 12px 16px;font-size:15px;font-weight:800;border-radius:11px;border-width:1.5px">
+ <option value="7">7 days</option>
+ <option value="14">2 weeks</option>
+ <option value="30">1 month</option>
+ <option value="90">3 months</option>
+</select>
+</div>
+<div class="section-meta" id="trendMeta" style="font-size:13.5px;margin-top:0;margin-bottom:14px"></div>
+<div class="trend-summary">
+  <div class="trend-kpi"><div class="trend-kpi-label">Period sales</div><div class="trend-kpi-value" id="trendPeriodTotal">₹0</div><div class="trend-kpi-sub" id="trendPeriodSub">0 active days</div></div>
+  <div class="trend-kpi"><div class="trend-kpi-label">Avg / active day</div><div class="trend-kpi-value" id="trendAvgValue">₹0</div><div class="trend-kpi-sub">days with sales</div></div>
+  <div class="trend-kpi"><div class="trend-kpi-label">Peak day</div><div class="trend-kpi-value" id="trendPeakValue">—</div><div class="trend-kpi-sub" id="trendPeakSub">No peak yet</div></div>
+</div>
+<div id="trendChart"></div>
+<div id="trendTable"></div>
+<div class="trend-legend">
+  <span><i class="trend-key"></i>Sales</span>
+  <span><i class="trend-key peak"></i>Best day</span>
+  <span><i class="trend-key avg"></i>Average</span>
+</div>
+<div class="report-row" style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+ <div><div class="report-name" style="font-size:16px">Best day of week</div><div class="report-meta" style="font-size:13.5px" id="bestDayMeta">Not enough data yet</div></div>
+ <div class="report-value" style="font-size:16px" id="bestDayValue">—</div>
+</div>
+</div>
+<div class="card">
+<h2>Sales by meal time</h2>
+<div class="section-meta" id="mealTimeMeta"></div>
+<div id="mealTimeReport"></div>
+</div>
+<div class="card">
+<h2>Sales by hour</h2>
+<div class="section-meta" id="hourlyMeta"></div>
+<div id="hourlyReport"></div>
+</div>
+<div class="card">
+<h2>Item-wise sales</h2>
+<div class="section-meta" id="itemReportMeta"></div>
+<div class="muted" style="font-size:12px;margin:-2px 0 6px">Tap an item for its full breakdown</div>
+<div id="itemReport"></div>
+</div>
+<div class="card">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px">
+<h2 id="billsHeading" style="margin:0">Recent bills</h2>
+<button class="secondary" id="exportPdf" type="button">⬇ PDF Summary</button>
+</div>
+<div id="recentBills"></div>
+</div>
+</section>
+
+<section id="menu" class="page">
+<div class="card">
+<h2>Active meal times</h2>
+<div class="muted" style="margin:-9px 0 13px">Only selling one or two meal times? Turn the others off — they'll disappear from Billing and won't be auto-picked, but their items stay saved here.</div>
+<div class="toolbar" id="activeCategoryToggles">
+ <button type="button" class="secondary" data-toggle-category="breakfast">Breakfast</button>
+ <button type="button" class="secondary" data-toggle-category="lunch">Lunch</button>
+ <button type="button" class="secondary" data-toggle-category="dinner">Dinner</button>
+</div>
+</div>
+<div class="card">
+<h2>Add menu item</h2>
+<div class="form-grid"><input id="itemName" maxlength="40" placeholder="Item name"><input id="itemPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="Price"></div>
+<select id="itemCategory" style="margin-top:8px">
+ <option value="breakfast">Breakfast</option>
+ <option value="lunch">Lunch</option>
+ <option value="dinner">Dinner</option>
+</select>
+<button class="primary" id="addItem">ADD ITEM</button>
+</div>
+<div class="card"><h2>Your menu</h2><div id="menuList"></div></div>
+<div class="card backup-card">
+<h2>Backup & Restore</h2>
+<div class="muted backup-help">Save a copy of your QuickBill data before changing devices or clearing browser data. Your backup includes menu items, sales, meal-time settings and billing preferences.</div>
+<div class="backup-actions">
+<button class="secondary" id="backupData" type="button">⬇ BACKUP DATA</button>
+<button class="secondary" id="restoreData" type="button">↥ RESTORE DATA</button>
+</div>
+<input id="restoreFile" type="file" accept="application/json,.json" class="hidden">
+<div class="backup-note">Tip: Keep the backup file somewhere safe, such as Google Drive or your phone storage.</div>
+</div>
+</section>
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="confirmModal">
+<div class="modal"><h3 id="modalTitle">Confirm</h3><div id="modalText" class="muted"></div><div class="modal-actions"><button class="secondary" id="cancelModal">Cancel</button><button class="primary" style="margin:0" id="confirmModalBtn">Confirm</button></div></div>
+</div>
+<div class="modal-bg" id="itemModal">
+<div class="modal">
+ <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+  <h3 id="itemModalTitle" style="margin:0">Item</h3>
+  <button type="button" class="secondary" id="itemModalClose" style="padding:6px 12px;min-height:0">✕</button>
+ </div>
+ <div class="muted" id="itemModalSub" style="font-size:12.5px;margin-top:2px"></div>
+ <div id="itemModalBody" style="margin-top:12px"></div>
+</div>
+</div>
+<div class="modal-bg" id="editItemModal">
+<div class="modal">
+ <h3 style="margin:0 0 14px">Edit item</h3>
+ <input id="editItemName" maxlength="40" placeholder="Item name" style="margin-bottom:10px">
+ <input id="editItemPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="Price" style="margin-bottom:10px">
+ <select id="editItemCategory" style="margin-bottom:2px">
+  <option value="breakfast">Breakfast</option>
+  <option value="lunch">Lunch</option>
+  <option value="dinner">Dinner</option>
+ </select>
+ <div class="auth-error" id="editItemError"></div>
+ <div class="modal-actions"><button class="secondary" id="editItemCancel">Cancel</button><button class="primary" style="margin:0" id="editItemSave">Save</button></div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+"use strict";
+const KEY_MENU="quickbill_menu_v3", KEY_SALES="quickbill_sales_v2", KEY_CATEGORY="quickbill_category_v1", KEY_ACTIVE_CATEGORIES="quickbill_active_categories_v1";
+const CATEGORIES=["breakfast","lunch","dinner"];
+const CATEGORY_LABELS={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner"};
+const DEFAULT_MENU=[];
+let menu=load(KEY_MENU,DEFAULT_MENU);
+let sales=load(KEY_SALES,[]);
+let cart=new Map();
+let payment="Cash";
+let pendingAction=null;
+let selectedCategory=null; // resolved in init(), after timeSlot() is defined
+let activeCategories=loadActiveCategories(); // which meal-time tabs are turned on for Billing
+
+function loadActiveCategories(){
+ try{
+  const raw=localStorage.getItem(KEY_ACTIVE_CATEGORIES);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(Array.isArray(parsed)){
+    const filtered=parsed.filter(c=>CATEGORIES.includes(c));
+    if(filtered.length)return filtered;
+   }
+  }
+ }catch(e){}
+ return CATEGORIES.slice(); // default: all meal times on
+}
+function saveActiveCategories(){
+ try{localStorage.setItem(KEY_ACTIVE_CATEGORIES,JSON.stringify(activeCategories))}catch(e){}
+ scheduleMenuPush();
+}
+
+function load(key,fallback){
+ try{
+  const raw=localStorage.getItem(key);
+  if(!raw)return JSON.parse(JSON.stringify(fallback));
+  const parsed=JSON.parse(raw);
+  return Array.isArray(parsed)?parsed:JSON.parse(JSON.stringify(fallback));
+ }catch(e){
+  try{localStorage.removeItem(key)}catch(_){}
+  return JSON.parse(JSON.stringify(fallback));
+ }
+}
+function persist(){
+ try{
+  localStorage.setItem(KEY_MENU,JSON.stringify(menu));
+  localStorage.setItem(KEY_SALES,JSON.stringify(sales));
+  scheduleMenuPush();
+  return true;
+ }catch(e){toast("Could not save data on this device.");return false}
+}
+function money(n){return Number(n||0).toLocaleString("en-IN")}
+function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+// Automatic meal-time slot based on the clock: 5–11am Breakfast, 11am–4pm Lunch, otherwise Dinner.
+// This is the raw clock slot — used as-is for classifying past sales in Sales analytics, regardless
+// of which meal times are currently turned on/off.
+function timeSlot(d=new Date()){
+ const h=d.getHours();
+ if(h>=5&&h<11)return "breakfast";
+ if(h>=11&&h<16)return "lunch";
+ return "dinner";
+}
+// Which category Billing should default to right now: the clock slot if it's turned on,
+// otherwise the nearest turned-on meal time. Falls back to whatever is active if none match.
+function resolveBillingSlot(d=new Date()){
+ const clock=timeSlot(d);
+ if(activeCategories.includes(clock))return clock;
+ const idx=CATEGORIES.indexOf(clock);
+ for(let i=1;i<=CATEGORIES.length;i++){
+  const candidate=CATEGORIES[(idx+i)%CATEGORIES.length];
+  if(activeCategories.includes(candidate))return candidate;
+ }
+ return activeCategories[0]||clock;
+}
+function loadSelectedCategory(){
+ const slot=resolveBillingSlot(), day=todayKey();
+ try{
+  const raw=localStorage.getItem(KEY_CATEGORY);
+  if(raw){
+   const saved=JSON.parse(raw);
+   // Only reuse a manually-picked tab if it was chosen today, in this same meal slot, and it's still turned on.
+   if(saved&&saved.day===day&&saved.slot===timeSlot()&&CATEGORIES.includes(saved.category)&&activeCategories.includes(saved.category))return saved.category;
+  }
+ }catch(e){}
+ return slot; // new slot (or first launch) → auto-switch to the current meal time
+}
+function saveSelectedCategory(cat){
+ try{localStorage.setItem(KEY_CATEGORY,JSON.stringify({day:todayKey(),slot:timeSlot(),category:cat}))}catch(e){}
+}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");clearTimeout(window._toast);window._toast=setTimeout(()=>el.classList.remove("show"),2200)}
+function showPage(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page==="sales")renderSales();
+ if(page==="menu"){renderMenuList();renderActiveCategoryToggles();}
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+
+// Keep the nav's sticky offset in sync with the topbar's real rendered height,
+// so the nav settles cleanly below it on scroll instead of both competing for top:0.
+function syncTopbarHeightVar(){
+ const topbar=document.getElementById("topbar");
+ if(!topbar)return;
+ document.documentElement.style.setProperty("--topbar-h",topbar.offsetHeight+"px");
+}
+if("ResizeObserver" in window){
+ const topbarEl=document.getElementById("topbar");
+ if(topbarEl)new ResizeObserver(syncTopbarHeightVar).observe(topbarEl);
+}
+window.addEventListener("resize",syncTopbarHeightVar);
+window.addEventListener("orientationchange",syncTopbarHeightVar);
+syncTopbarHeightVar();
+
+function setHeaderHidden(hidden){
+ document.body.classList.toggle("header-hidden",hidden);
+ document.getElementById("expandBtn").classList.toggle("hidden",!hidden);
+}
+document.getElementById("collapseBtn").addEventListener("click",()=>setHeaderHidden(true));
+document.getElementById("expandBtn").addEventListener("click",()=>setHeaderHidden(false));
+
+function renderCategoryTabs(){
+ document.querySelectorAll("#categoryTabs [data-category]").forEach(b=>{
+  const cat=b.dataset.category;
+  b.classList.toggle("hidden",!activeCategories.includes(cat));
+  b.classList.toggle("selected-filter",cat===selectedCategory);
+ });
+}
+function selectCategory(cat){
+ if(!CATEGORIES.includes(cat)||!activeCategories.includes(cat))return;
+ selectedCategory=cat;
+ saveSelectedCategory(cat);
+ renderCategoryTabs();
+ renderFood();
+}
+document.querySelectorAll("#categoryTabs [data-category]").forEach(b=>b.addEventListener("click",()=>selectCategory(b.dataset.category)));
+
+// --- Active meal times (Menu tab): which categories show up in Billing at all ---
+function renderActiveCategoryToggles(){
+ document.querySelectorAll("#activeCategoryToggles [data-toggle-category]").forEach(b=>{
+  const cat=b.dataset.toggleCategory;
+  const on=activeCategories.includes(cat);
+  b.classList.toggle("selected-filter",on);
+  b.textContent=CATEGORY_LABELS[cat]+(on?" ✓":" · off");
+ });
+}
+function toggleActiveCategory(cat){
+ if(!CATEGORIES.includes(cat))return;
+ if(activeCategories.includes(cat)){
+  if(activeCategories.length===1){toast("Keep at least one meal time on.");return}
+  activeCategories=activeCategories.filter(c=>c!==cat);
+ }else{
+  activeCategories=CATEGORIES.filter(c=>activeCategories.includes(c)||c===cat);
+ }
+ saveActiveCategories();
+ renderActiveCategoryToggles();
+ renderMenuList();
+ if(!activeCategories.includes(selectedCategory)){
+  selectedCategory=loadSelectedCategory();
+ }
+ renderCategoryTabs();
+ renderFood();
+ toast(activeCategories.includes(cat)?`${CATEGORY_LABELS[cat]} turned on.`:`${CATEGORY_LABELS[cat]} turned off — hidden from Billing.`);
+}
+document.getElementById("activeCategoryToggles").addEventListener("click",(e)=>{
+ const b=e.target.closest("[data-toggle-category]");
+ if(!b)return;
+ toggleActiveCategory(b.dataset.toggleCategory);
+});
+
+// If the app is left open across a meal-time boundary (e.g. 11:00, 16:00), auto-switch
+// to the new slot unless the user already picked a tab for that slot today.
+let lastCheckedSlot=null;
+function checkAutoSlot(){
+ const slot=timeSlot();
+ if(lastCheckedSlot===null){lastCheckedSlot=slot;return}
+ if(slot!==lastCheckedSlot){
+  lastCheckedSlot=slot;
+  selectedCategory=loadSelectedCategory();
+  renderCategoryTabs();
+  renderFood();
+ }
+}
+setInterval(checkAutoSlot,60000);
+
+function renderFood(){
+ const grid=document.getElementById("foodGrid");
+ const visible=menu.filter(item=>item.category===selectedCategory);
+ grid.innerHTML=visible.length?visible.map(item=>{
+  const qty=cart.get(item.id)||0;
+  return `
+ <button type="button" class="food" data-add="${item.id}">
+   ${qty?`<span class="food-badge">${qty}</span>`:""}
+   <div><div class="food-name">${esc(item.name)}</div><div class="food-price">₹${money(item.price)}</div></div>
+ </button>`;
+ }).join(""):`<div class="empty">${menu.length?"No items in this category yet.":"Add items from the Menu tab."}</div>`;
+}
+// Single delegated listener (attached once) instead of re-binding on every render — snappier taps.
+document.getElementById("foodGrid").addEventListener("click",(e)=>{
+ const b=e.target.closest("[data-add]");
+ if(!b)return;
+ b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump");
+ addToCart(b.dataset.add);
+});
+function updateFoodBadges(){
+ document.querySelectorAll("#foodGrid [data-add]").forEach(b=>{
+  const qty=cart.get(b.dataset.add)||0;
+  let badge=b.querySelector(".food-badge");
+  if(qty){
+   if(!badge){badge=document.createElement("span");badge.className="food-badge";b.prepend(badge);}
+   badge.textContent=qty;
+  }else if(badge){badge.remove();}
+ });
+}
+function addToCart(id){cart.set(id,(cart.get(id)||0)+1);renderCart();updateFoodBadges();}
+function changeQty(id,delta){
+ const next=(cart.get(id)||0)+delta;
+ if(next<=0)cart.delete(id);else cart.set(id,next);
+ renderCart();updateFoodBadges();
+}
+function cartTotal(){
+ let total=0;
+ for(const [id,qty] of cart){const item=menu.find(x=>x.id===id);if(item)total+=item.price*qty}
+ return total;
+}
+function renderCart(){
+ const billCard=document.getElementById("billCard");
+ billCard.classList.toggle("hidden",cart.size===0);
+ const el=document.getElementById("cart");
+ if(!cart.size){el.innerHTML='<div class="cart-empty">No items added yet.</div>'}
+ else{
+  el.innerHTML=[...cart.entries()].map(([id,qty])=>{
+   const item=menu.find(x=>x.id===id); if(!item)return "";
+   return `<div class="cart-row">
+    <div><div class="cart-name">${esc(item.name)}</div><div class="cart-sub">₹${money(item.price)} × ${qty}</div></div>
+    <div class="qty"><button data-minus="${id}">−</button><b>${qty}</b><button data-plus="${id}">+</button></div>
+    <div class="amount">₹${money(item.price*qty)}</div>
+   </div>`;
+  }).join("");
+  el.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));
+  el.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));
+ }
+ const totalEl=document.getElementById("billTotal");
+ const newTotal=money(cartTotal());
+ if(totalEl.textContent!==newTotal){totalEl.textContent=newTotal;totalEl.classList.remove("bump");void totalEl.offsetWidth;totalEl.classList.add("bump");}
+}
+document.querySelectorAll(".pay").forEach(b=>b.addEventListener("click",()=>{
+ payment=b.dataset.pay;
+ document.querySelectorAll(".pay").forEach(x=>x.classList.toggle("selected",x===b));
+}));
+
+let savingSale=false;
+document.getElementById("saveSale").addEventListener("click",()=>{
+ if(savingSale)return;
+ const total=cartTotal();
+ if(!total){toast("Add at least one item.");return}
+ const items=[...cart.entries()].map(([id,qty])=>{
+  const x=menu.find(m=>m.id===id);
+  return x?{id,name:x.name,price:x.price,qty}:null;
+ }).filter(Boolean);
+ if(!items.length){toast("Please add an item.");return}
+ savingSale=true;
+ const btn=document.getElementById("saveSale");
+ btn.disabled=true;btn.textContent="SAVING…";
+ const saleId=(window.crypto&&typeof crypto.randomUUID==="function")
+  ?crypto.randomUUID()
+  :"sale_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+ sales.push({id:saleId,date:todayKey(),time:new Date().toISOString(),payment,total,items,voided:false,voidedAt:null});
+ const ok=persist();
+ if(ok){cart.clear();renderCart();updateFoodBadges();viewedDate=new Date();renderSales();toast("Sale saved successfully.");}
+ else{sales.pop();}
+ setTimeout(()=>{savingSale=false;btn.disabled=false;btn.textContent="SAVE SALE"},250);
+});
+
+let viewedDate=new Date();
+function sameDay(a,b){return todayKey(a)===todayKey(b)}
+function shiftDay(delta){
+ const d=new Date(viewedDate);d.setDate(d.getDate()+delta);
+ if(d>new Date())return;
+ viewedDate=d;renderSales();
+}
+document.getElementById("prevDay").addEventListener("click",()=>shiftDay(-1));
+document.getElementById("nextDay").addEventListener("click",()=>shiftDay(1));
+
+let trendRange=7;
+document.getElementById("trendRangeSelect").addEventListener("change",(e)=>{
+ trendRange=Number(e.target.value);
+ renderTrends();
+});
+let trendAnimTimer=null;
+function renderTrends(){
+  const now=new Date();
+  const today=todayKey(now);
+  const days=[];
+  for(let i=trendRange-1;i>=0;i--){
+    const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
+    const key=todayKey(d);
+    const total=sales.filter(s=>s.date===key&&!s.voided).reduce((a,s)=>a+s.total,0);
+    days.push({key,date:d,total,isToday:key===today});
+  }
+
+  const hasAny=days.some(d=>d.total>0);
+  const chartEl=document.getElementById("trendChart");
+  const tableEl=document.getElementById("trendTable");
+  if(trendAnimTimer){clearTimeout(trendAnimTimer);trendAnimTimer=null}
+
+  const periodTotal=days.reduce((a,d)=>a+d.total,0);
+  const activeDayCount=days.filter(d=>d.total>0).length;
+  const avgPerDay=activeDayCount?Math.round(periodTotal/activeDayCount):0;
+  const peakTotal=hasAny?Math.max(...days.map(d=>d.total)):0;
+  const peakDays=days.filter(d=>d.total>0&&d.total===peakTotal);
+  const peakDay=peakDays.length?peakDays[peakDays.length-1]:null;
+
+  document.getElementById("trendPeriodTotal").textContent="₹"+money(periodTotal);
+  document.getElementById("trendPeriodSub").textContent=`${activeDayCount} active day${activeDayCount===1?"":"s"} · ${trendRange} day window`;
+  document.getElementById("trendAvgValue").textContent="₹"+money(avgPerDay);
+  document.getElementById("trendPeakValue").textContent=peakDay?`₹${money(peakTotal)}`:"—";
+  document.getElementById("trendPeakSub").textContent=peakDay
+    ? peakDay.date.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})
+    : "No peak yet";
+
+  if(!hasAny){
+    chartEl.innerHTML='<div class="trend-empty">No sales recorded in this period yet.</div>';
+    tableEl.innerHTML='';
+  }else{
+    const max=Math.max(1,...days.map(d=>d.total));
+    const dense=trendRange>7;
+    const avgPct=Math.min(100,Math.round((avgPerDay/max)*100));
+    const avgLine=avgPerDay>0
+      ?`<div class="trend-avg-line" style="bottom:calc(${avgPct}% + 28px)"><span class="trend-avg-label">Avg ₹${money(avgPerDay)}</span></div>`:"";
+    const grid=`<div class="trend-grid"><i class="trend-grid-line"></i><i class="trend-grid-line"></i><i class="trend-grid-line"></i><i class="trend-grid-line"></i></div>`;
+    let peakClaimed=false;
+
+    chartEl.innerHTML=`<div class="trend-wrap">
+      <svg class="trend-svg" id="trendSvg"><polyline class="trend-line" id="trendLine" points=""/></svg>
+      ${grid}${avgLine}
+      <div class="trend-chart${dense?" dense":""}" id="trendBars">
+        ${days.map((d,i)=>{
+          const h=d.total?Math.max(3,Math.round((d.total/max)*100)):1;
+          const isPeak=d.total>0&&d.total===peakTotal&&!peakClaimed&&(peakClaimed=true);
+          const lbl=trendRange===7
+            ?d.date.toLocaleDateString("en-IN",{weekday:"narrow"})
+            :(d.isToday||d.date.getDate()===1||d.date.getDate()%7===0?String(d.date.getDate()):"");
+          const showVal=d.total>0&&(!dense||isPeak||d.isToday);
+          const fullDate=d.date.toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
+          return `<div class="trend-bar-wrap${d.isToday?" is-today":""}" tabindex="0" data-trend-index="${i}">
+            <div class="trend-tooltip">${fullDate} · ₹${money(d.total)}</div>
+            <div class="trend-star${isPeak?" show":""}">${isPeak?"★":""}</div>
+            <div class="trend-value${showVal?" show":""}" data-val="${d.total}">${showVal?("₹"+money(d.total)):""}</div>
+            <div class="trend-bar${d.isToday?" today":""}${isPeak?" peak":""}" data-h="${h}"></div>
+            <div class="trend-label">${esc(lbl)}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+
+    // Detailed table: date, sales, and change from previous day — one scannable row per day.
+    const maxRows=trendRange>30?31:trendRange;
+    const rowsSlice=days.slice(-maxRows);
+    const rowMax=Math.max(1,...rowsSlice.map(d=>d.total));
+    const tableRows=rowsSlice.map((d,idx,arr)=>{
+      const prev=idx>0?arr[idx-1].total:null;
+      let changeHtml='—';
+      let changeClass='trend-flat';
+      if(prev!==null){
+        if(prev===0&&d.total>0){changeHtml='+100%';changeClass='trend-up'}
+        else if(prev===0&&d.total===0){changeHtml='0%'}
+        else{
+          const pct=Math.round(((d.total-prev)/prev)*100);
+          changeHtml=(pct>0?'+':'')+pct+'%';
+          changeClass=pct>0?'trend-up':pct<0?'trend-down':'trend-flat';
+        }
+      }
+      const isBest=d.total>0&&d.total===peakTotal;
+      const dayName=d.date.toLocaleDateString("en-IN",{weekday:"short"});
+      const dateLabel=d.date.toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
+      const barPct=Math.round((d.total/rowMax)*100);
+      return `<div class="trend-row${d.isToday?" is-today":""}${isBest?" is-best":""}">
+        <div class="trend-row-top">
+          <div><span class="trend-table-date">${dayName}, ${dateLabel}</span>${d.isToday?'<span class="trend-table-sub">Today</span>':isBest?'<span class="trend-table-sub">Best day</span>':''}</div>
+          <div class="trend-row-right"><div class="trend-table-sales">₹${money(d.total)}</div><span class="trend-change-pill ${changeClass}">${changeHtml}</span></div>
+        </div>
+        <div class="trend-row-bar-track"><div class="trend-row-bar-fill" style="width:${barPct}%"></div></div>
+      </div>`;
+    }).join("");
+    tableEl.innerHTML=`<div class="trend-table-wrap">
+      <div class="trend-table-head">Daily breakdown</div>
+      ${tableRows}
+    </div>`;
+
+    const barsEls=[...chartEl.querySelectorAll(".trend-bar")];
+    const valEls=[...chartEl.querySelectorAll(".trend-value")];
+    const wrapEls=[...chartEl.querySelectorAll(".trend-bar-wrap")];
+    const n=barsEls.length;
+    const stagger=n>15?9:18;
+
+    wrapEls.forEach(w=>{
+      w.addEventListener("click",()=>{
+        wrapEls.forEach(x=>x.classList.remove("is-selected"));
+        w.classList.add("is-selected");
+      });
+      w.addEventListener("keydown",e=>{
+        if(e.key==="Enter"||e.key===" "){e.preventDefault();w.click();}
+      });
+    });
+
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      barsEls.forEach((el,i)=>{el.style.transitionDelay=(i*stagger)+"ms";el.style.height=el.dataset.h+"%";});
+      valEls.forEach((el,i)=>{if(Number(el.dataset.val)>0){el.style.transitionDelay=(i*stagger+120)+"ms";el.classList.add("show");}});
+    }));
+    trendAnimTimer=setTimeout(()=>drawTrendLine(chartEl,barsEls,days,peakTotal),n*stagger+560);
+  }
+
+  animateTrendMeta(hasAny,periodTotal,avgPerDay);
+
+  // Best day of week — averages sales for each weekday across all recorded (non-voided) days
+  const dateTotals={};
+  sales.filter(s=>!s.voided).forEach(s=>{dateTotals[s.date]=(dateTotals[s.date]||0)+s.total;});
+  const DOW_LABELS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const dowSum=[0,0,0,0,0,0,0], dowCount=[0,0,0,0,0,0,0];
+  Object.entries(dateTotals).forEach(([key,total])=>{const dow=new Date(key+"T00:00:00").getDay();dowSum[dow]+=total;dowCount[dow]++;});
+  let bestDow=-1,bestAvg=0;
+  for(let i=0;i<7;i++){if(dowCount[i]>0){const avg=dowSum[i]/dowCount[i];if(avg>bestAvg){bestAvg=avg;bestDow=i;}}}
+  const daysWithData=Object.keys(dateTotals).length;
+  const bestDayValueEl=document.getElementById("bestDayValue"), bestDayMetaEl=document.getElementById("bestDayMeta");
+  if(bestDow===-1||daysWithData<7){bestDayValueEl.textContent="—";bestDayMetaEl.textContent=daysWithData===0?"Not enough data yet":`Need a bit more history (${daysWithData} day${daysWithData===1?"":"s"} recorded so far)`;}
+  else{bestDayValueEl.textContent=DOW_LABELS[bestDow];bestDayMetaEl.textContent=`Avg ₹${money(Math.round(bestAvg))} · based on ${dowCount[bestDow]} ${DOW_LABELS[bestDow]}${dowCount[bestDow]===1?"":"s"}`;}
+}
+
+function drawTrendLine(chartEl,barsEls,days,peakTotal){
+ const wrap=chartEl.querySelector(".trend-wrap");
+ const svg=chartEl.querySelector("#trendSvg");
+ const line=chartEl.querySelector("#trendLine");
+ if(!wrap||!svg||!line||!barsEls.length)return;
+ const wrapRect=wrap.getBoundingClientRect();
+ if(wrapRect.width<1||wrapRect.height<1)return;
+ svg.setAttribute("width",wrapRect.width);
+ svg.setAttribute("height",wrapRect.height);
+ svg.setAttribute("viewBox",`0 0 ${wrapRect.width} ${wrapRect.height}`);
+ const pts=barsEls.map(el=>{
+  const r=el.getBoundingClientRect();
+  const x=r.left-wrapRect.left+r.width/2;
+  const y=r.top-wrapRect.top;
+  return {x,y};
+ });
+ line.setAttribute("points",pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "));
+ const len=(line.getTotalLength&&line.getTotalLength())||900;
+ line.style.strokeDasharray=len;
+ line.style.strokeDashoffset=len;
+ line.style.transition="none";
+ line.getBoundingClientRect();
+ // dots at each point, highlighting today + the peak day
+ const dotsHtml=pts.map((p,i)=>{
+  const isPeak=days[i].total>0&&days[i].total===peakTotal;
+  const isToday=days[i].isToday;
+  const r=isToday||isPeak?3.6:2.4;
+  return `<circle class="trend-dot${isPeak?" peak-dot":""}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}"></circle>`;
+ }).join("");
+ svg.querySelectorAll(".trend-dot").forEach(d=>d.remove());
+ svg.insertAdjacentHTML("beforeend",dotsHtml);
+ requestAnimationFrame(()=>{
+  line.style.transition="stroke-dashoffset .9s var(--ease)";
+  line.style.strokeDashoffset="0";
+  setTimeout(()=>{svg.querySelectorAll(".trend-dot").forEach((d,i)=>{d.style.transitionDelay=(i*25)+"ms";d.classList.add("show")})},150);
+ });
+}
+function animateTrendMeta(hasAny,periodTotal,avgPerDay){
+ const meta=document.getElementById("trendMeta");
+ if(!hasAny){meta.textContent=`Last ${trendRange} days`;meta.dataset.total=0;meta.dataset.avg=0;return}
+ const dur=550,start=performance.now();
+ const fromTotal=Number(meta.dataset.total||0), fromAvg=Number(meta.dataset.avg||0);
+ function step(now){
+  const p=Math.min(1,(now-start)/dur);
+  const ease=1-Math.pow(1-p,3);
+  const curTotal=Math.round(fromTotal+(periodTotal-fromTotal)*ease);
+  const curAvg=Math.round(fromAvg+(avgPerDay-fromAvg)*ease);
+  meta.textContent=`Total ₹${money(curTotal)} over last ${trendRange} days · Avg ₹${money(curAvg)} on active days`;
+  if(p<1)requestAnimationFrame(step);else{meta.dataset.total=periodTotal;meta.dataset.avg=avgPerDay;}
+ }
+ requestAnimationFrame(step);
+}
+function renderSales(){
+ const key=todayKey(viewedDate), rows=sales.filter(s=>s.date===key);
+ const isToday=sameDay(viewedDate,new Date());
+ document.getElementById("nextDay").disabled=isToday;
+ document.getElementById("salesDateLabel").textContent=isToday?"Today":viewedDate.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+ document.getElementById("salesDateSub").textContent=isToday?viewedDate.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):viewedDate.toLocaleDateString("en-IN",{weekday:"long"});
+ document.getElementById("salesTotalLabel").textContent=isToday?"Today's sales":"Day's sales";
+ document.getElementById("billsHeading").textContent=isToday?"Recent bills":"Bills that day";
+
+ const activeRows=rows.filter(s=>!s.voided);
+ const voidedRows=rows.filter(s=>s.voided);
+ const total=activeRows.reduce((a,s)=>a+s.total,0);
+ const cash=activeRows.filter(s=>s.payment==="Cash").reduce((a,s)=>a+s.total,0);
+ const upi=activeRows.filter(s=>s.payment==="UPI").reduce((a,s)=>a+s.total,0);
+ document.getElementById("salesTotal").textContent=money(total);
+ document.getElementById("billCount").textContent=activeRows.length;
+ document.getElementById("cashTotal").textContent=money(cash);
+ document.getElementById("upiTotal").textContent=money(upi);
+ const avgSpendVal=activeRows.length?Math.round(total/activeRows.length):0;
+ document.getElementById("avgSpend").textContent=money(avgSpendVal);
+ document.getElementById("avgSpendMeta").textContent=activeRows.length?`across ${activeRows.length} bill${activeRows.length===1?"":"s"} ${isToday?"today":"that day"}`:"no bills yet";
+ const voidedNote=document.getElementById("voidedNote");
+ if(voidedRows.length){
+  voidedNote.textContent=`${voidedRows.length} bill${voidedRows.length===1?"":"s"} voided (₹${money(voidedRows.reduce((a,s)=>a+s.total,0))}) — excluded from the totals above.`;
+  voidedNote.classList.remove("hidden");
+ }else{voidedNote.classList.add("hidden");}
+
+ // --- Sales by meal time (Breakfast / Lunch / Dinner), based on each sale's actual clock time ---
+ const SLOT_LABELS={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner"};
+ const SLOT_EMOJI={breakfast:"🌅",lunch:"☀️",dinner:"🌙"};
+ const slotMap={breakfast:{count:0,total:0},lunch:{count:0,total:0},dinner:{count:0,total:0}};
+ activeRows.forEach(s=>{
+  const slot=timeSlot(new Date(s.time));
+  if(slotMap[slot]){slotMap[slot].count++;slotMap[slot].total+=s.total;}
+ });
+ const dayTotal=total||0;
+ const avgBill=activeRows.length?Math.round(total/activeRows.length):0;
+ let busiestSlot=null;
+ CATEGORIES.forEach(key=>{if(slotMap[key].total>0&&(!busiestSlot||slotMap[key].total>slotMap[busiestSlot].total))busiestSlot=key;});
+ const activeSlots=CATEGORIES.filter(key=>slotMap[key].count>0);
+ document.getElementById("mealTimeMeta").textContent=activeRows.length?`Avg bill ₹${money(avgBill)}${busiestSlot?" · Busiest: "+SLOT_LABELS[busiestSlot]:""}`:"";
+ document.getElementById("mealTimeReport").innerHTML=activeSlots.length?activeSlots.map(key=>{
+  const d=slotMap[key];
+  const pct=dayTotal?Math.round((d.total/dayTotal)*100):0;
+  return `<div class="meal-row">
+   <div class="meal-row-top"><span class="meal-name"><span class="meal-emoji">${SLOT_EMOJI[key]}</span>${SLOT_LABELS[key]}</span><span class="meal-value">₹${money(d.total)} · ${d.count} bill${d.count===1?"":"s"}</span></div>
+   <div class="meal-bar-track"><div class="meal-bar-fill" style="width:${pct}%"></div></div>
+   <div class="meal-pct">${pct}% of the day's sales</div>
+  </div>`;
+ }).join(""):`<div class="empty">No sales ${isToday?"today":"on this day"}.</div>`;
+
+ // --- Sales by hour, based on each bill's actual clock time ---
+ const hourly=Array.from({length:24},(_,h)=>({h,total:0,bills:0}));
+ activeRows.forEach(s=>{const h=new Date(s.time).getHours();hourly[h].total+=s.total;hourly[h].bills++;});
+ const hourlyActive=hourly.filter(h=>h.bills>0);
+ const peakHour=hourlyActive.length?hourlyActive.reduce((a,b)=>b.total>a.total?b:a):null;
+ const hourMax=hourlyActive.length?Math.max(...hourlyActive.map(h=>h.total)):0;
+ const fmtHour=h=>{const ampm=h<12?"AM":"PM";const h12=h%12===0?12:h%12;return `${h12} ${ampm}`};
+ document.getElementById("hourlyMeta").textContent=hourlyActive.length&&peakHour?`Busiest hour: ${fmtHour(peakHour.h)}–${fmtHour((peakHour.h+1)%24)} · ₹${money(peakHour.total)}`:"";
+ document.getElementById("hourlyReport").innerHTML=hourlyActive.length?hourlyActive.map(h=>{
+  const pct=hourMax?Math.round((h.total/hourMax)*100):0;
+  const isPeak=peakHour&&h.h===peakHour.h;
+  return `<div class="hour-row${isPeak?" peak":""}">
+   <div class="hour-row-top"><span class="hour-label">${fmtHour(h.h)}–${fmtHour((h.h+1)%24)}</span><span class="hour-value">₹${money(h.total)} · ${h.bills} bill${h.bills===1?"":"s"}</span></div>
+   <div class="hour-bar-track"><div class="hour-bar-fill" style="width:${pct}%"></div></div>
+  </div>`;
+ }).join(""):`<div class="empty">No sales ${isToday?"today":"on this day"}.</div>`;
+
+ const itemMap={};
+ activeRows.forEach(s=>s.items.forEach(i=>{if(!itemMap[i.name])itemMap[i.name]={qty:0,revenue:0};itemMap[i.name].qty+=i.qty;itemMap[i.name].revenue+=i.price*i.qty;}));
+ const itemRows=Object.entries(itemMap).sort((a,b)=>b[1].revenue-a[1].revenue);
+ const itemRevTotal=itemRows.reduce((a,[,v])=>a+v.revenue,0);
+ const lowestItem=itemRows.length>1?itemRows.reduce((min,cur)=>cur[1].revenue<min[1].revenue?cur:min):null;
+ document.getElementById("itemReportMeta").textContent=itemRows.length?`Top seller: ${itemRows[0][0]} (₹${money(itemRows[0][1].revenue)})${lowestItem?` · Lowest: ${lowestItem[0]} (₹${money(lowestItem[1].revenue)})`:""}`:"";
+ document.getElementById("itemReport").innerHTML=itemRows.length?itemRows.map(([name,d],idx)=>{
+  const share=itemRevTotal?Math.round((d.revenue/itemRevTotal)*100):0;
+  const tag=idx===0?'<span class="item-tag top">TOP</span>':(lowestItem&&name===lowestItem[0]?'<span class="item-tag low">LOWEST</span>':"");
+  return `<div class="report-row tappable" data-item="${esc(name)}"><div><div class="report-name">${esc(name)}${tag}</div><div class="report-meta">${d.qty} sold · ${share}% of item sales</div></div><div style="display:flex;align-items:center"><div class="report-value">₹${money(d.revenue)}</div><span class="report-chevron">›</span></div></div>`;
+ }).join(""):`<div class="empty">No sales ${isToday?"today":"on this day"}.</div>`;
+
+ const recent=rows.slice().reverse();
+ document.getElementById("recentBills").innerHTML=recent.length?recent.map(s=>{
+  const time=new Date(s.time).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+  const itemsStr=s.items.map(i=>`${i.name} × ${i.qty}`).join(", ");
+  const actionBtn=s.voided
+   ?`<button type="button" class="bill-action restore-action" data-restore="${s.id}">Restore</button>`
+   :`<button type="button" class="bill-action void-action" data-void="${s.id}">Void</button>`;
+  return `<div class="report-row bill-row${s.voided?" voided-row":""}">
+   <div><div class="report-name">${time} · ${esc(s.payment)}${s.voided?'<span class="void-tag">VOIDED</span>':""}</div><div class="report-meta">${itemsStr}</div></div>
+   <div class="bill-row-right"><div class="report-value${s.voided?" strike":""}">₹${money(s.total)}</div>${actionBtn}</div>
+  </div>`;
+ }).join(""):`<div class="empty">No bills ${isToday?"today":"on this day"}.</div>`;
+
+ exportRows=rows;exportIsToday=isToday;
+ document.getElementById("exportPdf").disabled=!rows.length;
+ renderTrends();
+ exportMeta={
+  dateLabel:document.getElementById("salesDateLabel").textContent,
+  dateSub:document.getElementById("salesDateSub").textContent,
+  total,cash,upi,billCount:activeRows.length,avgBill,
+  voidedCount:voidedRows.length,voidedTotal:voidedRows.reduce((a,s)=>a+s.total,0),
+  mealRows:CATEGORIES.map(k=>({label:SLOT_LABELS[k],count:slotMap[k].count,total:slotMap[k].total,pct:dayTotal?Math.round((slotMap[k].total/dayTotal)*100):0})),
+  itemRows:itemRows.map(([name,d])=>({name,qty:d.qty,revenue:d.revenue})),
+  bestDay:document.getElementById("bestDayValue").textContent,
+  bestDayMeta:document.getElementById("bestDayMeta").textContent
+ };
+}
+document.getElementById("recentBills").addEventListener("click",(e)=>{
+ const voidBtn=e.target.closest("[data-void]");
+ const restoreBtn=e.target.closest("[data-restore]");
+ if(voidBtn){
+  const s=sales.find(x=>x.id===voidBtn.dataset.void);if(!s)return;
+  requestConfirm("Void this bill?",`₹${money(s.total)} will be removed from today's totals and reports. You can restore it later from Recent Bills.`,()=>voidSale(s.id,true));
+ }else if(restoreBtn){
+  voidSale(restoreBtn.dataset.restore,false);
+ }
+});
+document.getElementById("itemReport").addEventListener("click",(e)=>{
+ const row=e.target.closest("[data-item]");
+ if(row)openItemAnalysis(row.dataset.item);
+});
+function openItemAnalysis(name){
+ const all=sales.filter(s=>!s.voided);
+ const allRevenueTotal=all.reduce((a,s)=>a+s.total,0);
+ let qty=0,revenue=0,bills=0,bestDayTotal=0,bestDayKey=null;
+ const byDay={};
+ all.forEach(s=>{
+  const match=s.items.find(i=>i.name===name);
+  if(!match)return;
+  qty+=match.qty;revenue+=match.price*match.qty;bills++;
+  byDay[s.date]=(byDay[s.date]||0)+match.price*match.qty;
+ });
+ Object.entries(byDay).forEach(([k,v])=>{if(v>bestDayTotal){bestDayTotal=v;bestDayKey=k}});
+ const todayKeyStr=todayKey(viewedDate);
+ const todayMatch=sales.filter(s=>!s.voided&&s.date===todayKeyStr).reduce((acc,s)=>{const m=s.items.find(i=>i.name===name);if(m){acc.qty+=m.qty;acc.revenue+=m.price*m.qty}return acc},{qty:0,revenue:0});
+ const share=allRevenueTotal?Math.round((revenue/allRevenueTotal)*100):0;
+ const avgPerBill=bills?Math.round(revenue/bills):0;
+ const activeDayCount=Object.keys(byDay).length;
+ const avgPerActiveDay=activeDayCount?Math.round(revenue/activeDayCount):0;
+ const bestDayLabel=bestDayKey?new Date(bestDayKey+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+ document.getElementById("itemModalTitle").textContent=name;
+ document.getElementById("itemModalSub").textContent="All-time performance, plus how it did on the day you're viewing";
+ document.getElementById("itemModalBody").innerHTML=`
+  <div class="stat-mini-row"><span>Viewed day</span><b>₹${money(todayMatch.revenue)} · ${todayMatch.qty} sold</b></div>
+  <div class="stat-mini-row"><span>All-time revenue</span><b>₹${money(revenue)}</b></div>
+  <div class="stat-mini-row"><span>All-time quantity sold</span><b>${qty}</b></div>
+  <div class="stat-mini-row"><span>Share of all-time revenue</span><b>${share}%</b></div>
+  <div class="stat-mini-row"><span>Bills that included it</span><b>${bills}</b></div>
+  <div class="stat-mini-row"><span>Avg. revenue per bill</span><b>₹${money(avgPerBill)}</b></div>
+  <div class="stat-mini-row"><span>Avg. revenue per active day</span><b>₹${money(avgPerActiveDay)}</b></div>
+  <div class="stat-mini-row"><span>Best single day</span><b>${bestDayLabel}${bestDayKey?` (₹${money(bestDayTotal)})`:""}</b></div>
+ `;
+ document.getElementById("itemModal").classList.add("show");
+}
+document.getElementById("itemModalClose").onclick=()=>document.getElementById("itemModal").classList.remove("show");
+document.getElementById("itemModal").addEventListener("click",e=>{if(e.target.id==="itemModal")document.getElementById("itemModalClose").click()});
+function voidSale(id,voided){
+ const s=sales.find(x=>x.id===id);if(!s)return;
+ s.voided=voided;
+ s.voidedAt=voided?new Date().toISOString():null;
+ persist();
+ renderSales();
+ toast(voided?"Bill voided.":"Bill restored.");
+}
+
+let exportRows=[],exportIsToday=true,exportMeta=null;
+function generatePdfSummary(){
+ if(!exportRows.length){toast("No sales to export.");return}
+ if(!window.jspdf||!window.jspdf.jsPDF){toast("PDF export needs an internet connection the first time it's used on this device.");return}
+ const{jsPDF}=window.jspdf;
+ const doc=new jsPDF({unit:"pt",format:"a4",compress:true});
+ const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=36,CW=W-M*2;
+ const ink=[17,24,39],muted=[107,114,128],line=[229,231,235],soft=[248,250,252],green=[21,128,61],red=[153,27,27],blue=[37,99,235];
+ let y=42;
+ const active=exportRows.filter(s=>!s.voided),voided=exportRows.filter(s=>s.voided);
+ const total=active.reduce((a,s)=>a+s.total,0),cash=active.filter(s=>s.payment==="Cash").reduce((a,s)=>a+s.total,0),upi=active.filter(s=>s.payment==="UPI").reduce((a,s)=>a+s.total,0);
+ const bills=active.length,avgBill=bills?Math.round(total/bills):0,cashPct=total?Math.round(cash/total*100):0,upiPct=total?Math.round(upi/total*100):0;
+ const periodDays=[];const now=new Date();
+ for(let i=trendRange-1;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const key=todayKey(d);const ds=sales.filter(s=>s.date===key&&!s.voided);periodDays.push({key,date:d,total:ds.reduce((a,s)=>a+s.total,0),bills:ds.length});}
+ const activeDays=periodDays.filter(d=>d.total>0),periodTotal=periodDays.reduce((a,d)=>a+d.total,0),periodAvg=activeDays.length?Math.round(periodTotal/activeDays.length):0;
+ const peakTotal=activeDays.length?Math.max(...activeDays.map(d=>d.total)):0,peak=activeDays.length?activeDays[activeDays.length-1]&&activeDays.filter(d=>d.total===peakTotal).at(-1):null;
+ const prev=periodDays.length>1?periodDays[periodDays.length-2]:null,todayD=periodDays.at(-1);const dayChange=prev&&prev.total?Math.round((todayD.total-prev.total)/prev.total*100):null;
+ const prevPeriodDays=[];for(let i=trendRange;i<trendRange*2;i++){const d=new Date(now);d.setDate(d.getDate()-i);const key=todayKey(d);const ds=sales.filter(s=>s.date===key&&!s.voided);prevPeriodDays.push(ds.reduce((a,s)=>a+s.total,0));}
+ const prevPeriodTotal=prevPeriodDays.reduce((a,v)=>a+v,0),periodChange=prevPeriodTotal?Math.round((periodTotal-prevPeriodTotal)/prevPeriodTotal*100):null;
+ const itemMap={};active.forEach(s=>s.items.forEach(i=>{if(!itemMap[i.name])itemMap[i.name]={qty:0,revenue:0};itemMap[i.name].qty+=i.qty;itemMap[i.name].revenue+=i.price*i.qty;}));
+ const itemRows=Object.entries(itemMap).sort((a,b)=>b[1].revenue-a[1].revenue);
+ const mealMap={breakfast:{label:"Breakfast",count:0,total:0},lunch:{label:"Lunch",count:0,total:0},dinner:{label:"Dinner",count:0,total:0}};
+ active.forEach(s=>{const k=timeSlot(new Date(s.time));if(mealMap[k]){mealMap[k].count++;mealMap[k].total+=s.total;}});
+ const mealRows=Object.values(mealMap).map(r=>({...r,pct:total?Math.round(r.total/total*100):0,avg:r.count?Math.round(r.total/r.count):0}));
+ const busiestMeal=mealRows.slice().sort((a,b)=>b.total-a.total)[0];
+ const hourly=Array.from({length:24},(_,h)=>({h,total:0,bills:0}));active.forEach(s=>{const h=new Date(s.time).getHours();hourly[h].total+=s.total;hourly[h].bills++;});
+ const hourlyActive=hourly.filter(x=>x.bills),peakHour=hourlyActive.length?hourlyActive.reduce((a,b)=>b.total>a.total?b:a):null;
+ const buckets=[{label:"₹0–100",min:0,max:100,count:0,total:0},{label:"₹101–200",min:101,max:200,count:0,total:0},{label:"₹201–300",min:201,max:300,count:0,total:0},{label:"₹301+",min:301,max:Infinity,count:0,total:0}];
+ active.forEach(s=>{const b=buckets.find(x=>s.total>=x.min&&s.total<=x.max);if(b){b.count++;b.total+=s.total;}});
+ const dateTotals={};sales.filter(s=>!s.voided).forEach(s=>dateTotals[s.date]=(dateTotals[s.date]||0)+s.total);
+ const DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],dowTotals=Array(7).fill(0),dowCounts=Array(7).fill(0);
+ Object.entries(dateTotals).forEach(([k,v])=>{const d=new Date(k+"T00:00:00"),n=d.getDay();dowTotals[n]+=v;dowCounts[n]++;});
+ let bestDow=-1,bestDowAvg=0,worstDow=-1,worstDowAvg=Infinity;for(let i=0;i<7;i++)if(dowCounts[i]){const a=dowTotals[i]/dowCounts[i];if(a>bestDowAvg){bestDowAvg=a;bestDow=i;}if(a<worstDowAvg){worstDowAvg=a;worstDow=i;}}
+ const addPage=()=>{doc.addPage();y=42};
+ const ensure=h=>{if(y+h>H-42)addPage()};
+ const section=(t,sub)=>{ensure(44);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(...ink);doc.text(t,M,y);y+=16;if(sub){doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...muted);doc.text(sub,M,y);y+=13}y+=4};
+ const table=(head,body,o={})=>{ensure(o.minHeight||70);doc.autoTable({startY:y,margin:{left:M,right:M},theme:o.theme||"striped",head:[head],body,styles:{fontSize:o.fontSize||8.5,cellPadding:o.cellPadding||5,overflow:"linebreak",textColor:ink,lineColor:line,lineWidth:.3},headStyles:{fillColor:o.dark?ink:soft,textColor:o.dark?[255,255,255]:ink,fontStyle:"bold"},alternateRowStyles:{fillColor:[252,252,252]},...o});y=doc.lastAutoTable.finalY+12};
+ const moneyText=n=>`₹${money(n)}`;
+ const drawMiniBar=(x,yy,w,h,pct,fill)=>{doc.setFillColor(...line);doc.roundedRect(x,yy,w,h,3,3,"F");doc.setFillColor(...fill);doc.roundedRect(x,yy,Math.max(2,w*Math.max(0,Math.min(1,pct))),h,3,3,"F")};
+ // Cover/header
+ doc.setFillColor(...ink);doc.rect(0,0,W,92,"F");doc.setFont("helvetica","bold");doc.setFontSize(21);doc.setTextColor(255,255,255);doc.text("QuickBill",M,38);doc.setFontSize(10);doc.setFont("helvetica","normal");doc.setTextColor(203,213,225);doc.text("Sales & Business Analysis Report",M,56);doc.text(`${exportMeta.dateLabel} · ${exportMeta.dateSub}`,W-M,38,{align:"right"});doc.text(`Generated ${new Date().toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}`,W-M,56,{align:"right"});
+ y=112;
+ section("Executive snapshot","Selected-day sales are shown below; trend metrics use the selected ${trendRange}-day analysis window.");
+ const cards=[ ["SALES",moneyText(total),"selected day"],["BILLS",String(bills),"active bills"],["AVG BILL",moneyText(avgBill),"per active bill"],["UPI",`${moneyText(upi)} · ${upiPct}%`,"of revenue"],["CASH",`${moneyText(cash)} · ${cashPct}%`,"of revenue"] ];
+ const gap=7,cw=(CW-gap*4)/5;cards.forEach((c,i)=>{const x=M+i*(cw+gap);doc.setFillColor(...soft);doc.setDrawColor(...line);doc.roundedRect(x,y,cw,55,8,8,"FD");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(...muted);doc.text(c[0],x+8,y+15);doc.setFontSize(11);doc.setTextColor(...ink);doc.text(c[1],x+8,y+32);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...muted);doc.text(c[2],x+8,y+45)});y+=70;
+ const insights=[];
+ if(periodChange!==null)insights.push(`Period sales ${periodChange>=0?"increased":"decreased"} ${Math.abs(periodChange)}% versus the previous ${trendRange}-day period.`);else insights.push("Period-over-period growth is unavailable because the previous comparison period has no recorded sales.");
+ if(peak)insights.push(`Peak day: ${peak.date.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short"})} with ${moneyText(peak.total)}.`);
+ if(busiestMeal&&busiestMeal.total)insights.push(`Strongest meal: ${busiestMeal.label} with ${moneyText(busiestMeal.total)} (${busiestMeal.pct}% of selected-day sales).`);
+ if(peakHour)insights.push(`Peak hour: ${String(peakHour.h).padStart(2,"0")}:00–${String((peakHour.h+1)%24).padStart(2,"0")}:00 with ${moneyText(peakHour.total)} across ${peakHour.bills} bill${peakHour.bills===1?"":"s"}.`);
+ section("Key business signals","Automatically calculated from active, non-voided sales.");
+ table(["Signal","Result","Interpretation"],[
+  ["Period sales",moneyText(periodTotal),`${activeDays.length} active day${activeDays.length===1?"":"s"} · avg ${moneyText(periodAvg)}/active day`],
+  ["Best weekday",bestDow>=0?DOW[bestDow]:"—",bestDow>=0?`Average ${moneyText(Math.round(bestDowAvg))}`:"Need more history"],
+  ["Worst weekday",worstDow>=0?DOW[worstDow]:"—",worstDow>=0?`Average ${moneyText(Math.round(worstDowAvg))}`:"Need more history"],
+  ["Busiest meal",busiestMeal&&busiestMeal.total?busiestMeal.label:"—",busiestMeal&&busiestMeal.total?`${moneyText(busiestMeal.total)} · ${busiestMeal.pct}% share`:"No data"],
+  ["Peak hour",peakHour?`${String(peakHour.h).padStart(2,"0")}:00–${String((peakHour.h+1)%24).padStart(2,"0")}:00`:"—",peakHour?`${moneyText(peakHour.total)} · ${peakHour.bills} bills`:"No data"],
+  ["Latest day change",dayChange===null?"—":`${dayChange>=0?"+":""}${dayChange}%`,dayChange===null?"Previous day had no sales":"Compared with previous day"]
+ ],{fontSize:8.3});
+ insights.forEach(t=>{ensure(16);doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...ink);doc.text("• "+t,M,y);y+=13});
+ // Trend chart
+ section(`Sales trend · last ${trendRange} days`,`Total ${moneyText(periodTotal)} · ${activeDays.length} active days · average ${moneyText(periodAvg)} per active day`);
+ ensure(205);const chartX=M,chartY=y,chartW=CW,chartH=155;doc.setFillColor(252,252,252);doc.setDrawColor(...line);doc.roundedRect(chartX,chartY,chartW,chartH,8,8,"FD");
+ const vals=periodDays.map(d=>d.total),max=Math.max(1,...vals),base=chartY+chartH-30,top=chartY+18;[0,.25,.5,.75,1].forEach(p=>{const yy=base-(base-top)*p;doc.setDrawColor(...line);doc.line(chartX+34,yy,chartX+chartW-12,yy);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.setTextColor(...muted);doc.text(money(Math.round(max*p)),chartX+4,yy+2)});
+ const bw=Math.max(3,Math.min(18,(chartW-55)/Math.max(1,periodDays.length)*.65)),step=(chartW-55)/Math.max(1,periodDays.length);periodDays.forEach((d,i)=>{const h=(d.total/max)*(base-top);const x=chartX+40+i*step;doc.setFillColor(...(d.total===peakTotal&&d.total>0?green:(d.key===todayD.key?ink:[156,163,175])));doc.roundedRect(x,base-h,bw,Math.max(2,h),2,2,"F");if(trendRange<=14||i===0||i===periodDays.length-1||d.key===todayD.key){doc.setFontSize(6.5);doc.setTextColor(...muted);doc.text(d.date.toLocaleDateString("en-IN",{day:"2-digit",month:"short"}),x+bw/2,base+12,{align:"center"});}});y=chartY+chartH+16;
+ table(["Date","Bills","Sales","Vs prior"],periodDays.slice().reverse().map((d,i)=>{const pr=periodDays[periodDays.length-2-i];let ch="—";if(pr&&pr.total)ch=`${d.total>=pr.total?"+":""}${Math.round((d.total-pr.total)/pr.total*100)}%`;return[d.date.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short"}),String(d.bills),moneyText(d.total),ch]}),{fontSize:7.8});
+ // Meal
+ section("Meal-time performance","Sales are classified from each bill's actual sale time.");
+ table(["Meal","Bills","Sales","Share","Avg bill"],mealRows.map(r=>[r.label,String(r.count),moneyText(r.total),r.pct+"%",moneyText(r.avg)]),{fontSize:8.2});
+ // Items
+ section("Item performance","Ranked by revenue; quantity and revenue are calculated from active bills.");
+ table(["#","Item","Qty","Revenue","Share"],itemRows.length?itemRows.map(([name,r],i)=>[String(i+1),name,String(r.qty),moneyText(r.revenue),total?Math.round(r.revenue/total*100)+"%":"0%"]):[["—","No sales recorded","","",""]],{fontSize:7.9});
+ // Hourly
+ section("Hourly sales","Useful for staffing, preparation and identifying peak operating windows.");
+ const hrRows=hourlyActive.slice().sort((a,b)=>b.total-a.total).map(r=>[`${String(r.h).padStart(2,"0")}:00–${String((r.h+1)%24).padStart(2,"0")}:00`,String(r.bills),moneyText(r.total),total?Math.round(r.total/total*100)+"%":"0%"]);table(["Hour","Bills","Sales","Share"],hrRows.length?hrRows:[["No sales","0","₹0","0%"]],{fontSize:8.1});
+ // Bill size
+ section("Bill-size distribution","Shows how customer spend is distributed across bill-value bands.");
+ table(["Bill value","Bills","Revenue","Bill share"],buckets.map(b=>[b.label,String(b.count),moneyText(b.total),bills?Math.round(b.count/bills*100)+"%":"0%"]),{fontSize:8.2});
+ // Payments & audit
+ section("Payment mix & audit","Cash and UPI are calculated from active bills; voided bills remain listed for auditability.");
+ table(["Payment","Bills","Revenue","Revenue share"],[
+  ["Cash",String(active.filter(s=>s.payment==="Cash").length),moneyText(cash),cashPct+"%"],
+  ["UPI",String(active.filter(s=>s.payment==="UPI").length),moneyText(upi),upiPct+"%"],
+  ["Voided",String(voided.length),moneyText(voided.reduce((a,s)=>a+s.total,0)),"Excluded"]
+ ],{fontSize:8.2});
+ // Ledger
+ section(`Selected-day bill ledger · ${exportRows.length} record${exportRows.length===1?"":"s"}`,"Bill IDs are shortened for readability. Full records remain stored in QuickBill.");
+ const ledger=exportRows.slice().reverse().map(s=>{const t=new Date(s.time).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});const items=s.items.map(i=>`${i.name} ×${i.qty}`).join(", ");return[s.id.slice(0,12),t,s.payment,s.voided?"VOIDED":"ACTIVE",items,moneyText(s.total)]});
+ table(["Bill ID","Time","Pay","Status","Items","Total"],ledger,{fontSize:7.2,theme:"grid",columnStyles:{0:{cellWidth:58},1:{cellWidth:36},2:{cellWidth:38},3:{cellWidth:45},4:{cellWidth:"auto"},5:{cellWidth:48,halign:"right"}},didParseCell:d=>{if(d.section==="body"&&ledger[d.row.index][3]==="VOIDED")d.cell.styles.textColor=red;}});
+ ensure(34);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(...ink);doc.text(`Active sales total: ${moneyText(total)}`,M,y);y+=15;if(voided.length){doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...red);doc.text(`Voided: ${voided.length} bill${voided.length===1?"":"s"} · ${moneyText(voided.reduce((a,s)=>a+s.total,0))} excluded from totals.`,M,y);}
+ const pages=doc.internal.getNumberOfPages();for(let pg=1;pg<=pages;pg++){doc.setPage(pg);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(156,163,175);doc.text(`QuickBill · Sales & Business Analysis · Page ${pg} of ${pages}`,W/2,H-18,{align:"center"});}
+ const label=exportIsToday?"today":todayKey(viewedDate);doc.save(`quickbill_business_analysis_${label}.pdf`);toast("Professional business analysis PDF downloaded.");
+}
+document.getElementById("exportPdf").addEventListener("click",generatePdfSummary);
+
+// --- Data backup & restore ---
+function buildBackup(){return {app:"QuickBill",backupVersion:1,createdAt:new Date().toISOString(),menu:menu,sales:sales,activeCategories:activeCategories,selectedCategory:selectedCategory};}
+function downloadBackup(){
+ const payload=JSON.stringify(buildBackup(),null,2),blob=new Blob([payload],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a"),stamp=new Date().toISOString().replace(/[:.]/g,"-");
+ a.href=url;a.download=`quickbill_backup_${stamp}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Backup downloaded successfully.");
+}
+document.getElementById("backupData").addEventListener("click",downloadBackup);
+document.getElementById("restoreData").addEventListener("click",()=>document.getElementById("restoreFile").click());
+document.getElementById("restoreFile").addEventListener("change",e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;const reader=new FileReader();
+ reader.onload=()=>{try{
+  const data=JSON.parse(reader.result);if(!data||data.app!=="QuickBill"||!Array.isArray(data.menu)||!Array.isArray(data.sales))throw new Error("Invalid backup");
+  const cleanMenu=data.menu.filter(x=>x&&x.id&&typeof x.name==="string"&&Number.isFinite(Number(x.price))&&Number(x.price)>0&&CATEGORIES.includes(x.category));
+  const cleanSales=data.sales.filter(x=>x&&x.id&&typeof x.date==="string"&&Number.isFinite(Number(x.total))&&Array.isArray(x.items));
+  if(!cleanMenu.length&&data.menu.length)throw new Error("No valid menu items");
+  requestConfirm("Restore backup?","This will replace the current menu and sales data on this device. Existing data should be backed up first.",()=>{
+   menu=cleanMenu;sales=cleanSales;const restoredCats=Array.isArray(data.activeCategories)?data.activeCategories.filter(c=>CATEGORIES.includes(c)):CATEGORIES.slice();activeCategories=restoredCats.length?restoredCats:CATEGORIES.slice();selectedCategory=activeCategories.includes(data.selectedCategory)?data.selectedCategory:resolveBillingSlot();saveActiveCategories();saveSelectedCategory(selectedCategory);persist();cart.clear();payment="Cash";document.querySelectorAll(".pay").forEach(x=>x.classList.toggle("selected",x.dataset.pay==="Cash"));viewedDate=new Date();renderCategoryTabs();renderFood();renderCart();renderMenuList();renderSales();toast(`Backup restored: ${cleanMenu.length} menu item${cleanMenu.length===1?"":"s"}, ${cleanSales.length} sale${cleanSales.length===1?"":"s"}.`);
+  });
+ }catch(err){toast("Invalid QuickBill backup file.");}e.target.value="";};reader.readAsText(file);
+});
+
+document.getElementById("addItem").addEventListener("click",()=>{
+ const name=document.getElementById("itemName").value.trim();
+ const price=Math.round(Number(document.getElementById("itemPrice").value));
+ const categorySel=document.getElementById("itemCategory").value;
+ const category=CATEGORIES.includes(categorySel)?categorySel:"breakfast";
+ if(!name||!Number.isFinite(price)||price<=0){toast("Enter a valid item and price.");return}
+ if(menu.some(x=>x.name.toLowerCase()===name.toLowerCase())){toast("That item already exists.");return}
+ menu.push({id:"item_"+Date.now()+"_"+Math.random().toString(36).slice(2),name,price,category});
+ persist();document.getElementById("itemName").value="";document.getElementById("itemPrice").value="";
+ renderFood();renderMenuList();toast("Item added.");
+});
+document.getElementById("itemName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("itemPrice").focus();}});
+function renderMenuList(){
+ const el=document.getElementById("menuList");
+ el.innerHTML=menu.length?menu.map(i=>{
+  const hidden=!activeCategories.includes(i.category);
+  return `<div class="menu-manage"><div><b>${esc(i.name)}</b><div class="muted">₹${money(i.price)} · ${CATEGORY_LABELS[i.category]||"Breakfast"}${hidden?'<span class="cat-hidden-tag">HIDDEN</span>':""}</div></div><div style="display:flex;gap:6px"><button class="secondary" data-edit="${i.id}">Edit</button><button class="delete" data-delete="${i.id}">Delete</button></div></div>`;
+ }).join(""):'<div class="empty">No menu items.</div>';
+ el.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>requestConfirm("Delete item?","This will remove the item from your menu. Existing sales records are kept.",()=>deleteItem(b.dataset.delete)));
+ el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editItem(b.dataset.edit));
+}
+let editingItemId=null;
+function editItem(id){
+ const item=menu.find(x=>x.id===id);if(!item)return;
+ editingItemId=id;
+ document.getElementById("editItemName").value=item.name;
+ document.getElementById("editItemPrice").value=item.price;
+ document.getElementById("editItemCategory").value=CATEGORIES.includes(item.category)?item.category:"breakfast";
+ document.getElementById("editItemError").textContent="";
+ document.getElementById("editItemModal").classList.add("show");
+ setTimeout(()=>document.getElementById("editItemName").focus(),50);
+}
+function closeEditItemModal(){document.getElementById("editItemModal").classList.remove("show");editingItemId=null;}
+function saveEditedItem(){
+ if(!editingItemId)return;
+ const item=menu.find(x=>x.id===editingItemId);
+ if(!item){closeEditItemModal();return;}
+ const errEl=document.getElementById("editItemError");
+ const name=document.getElementById("editItemName").value.trim();
+ const price=Math.round(Number(document.getElementById("editItemPrice").value));
+ const category=document.getElementById("editItemCategory").value;
+ if(!name){errEl.textContent="Enter an item name.";return}
+ if(!Number.isFinite(price)||price<=0){errEl.textContent="Enter a valid price.";return}
+ if(menu.some(x=>x.id!==editingItemId&&x.name.toLowerCase()===name.toLowerCase())){errEl.textContent="That item already exists.";return}
+ item.name=name;item.price=price;item.category=CATEGORIES.includes(category)?category:item.category;
+ persist();renderFood();renderCart();renderMenuList();
+ closeEditItemModal();
+ toast("Item updated.");
+}
+document.getElementById("editItemCancel").onclick=closeEditItemModal;
+document.getElementById("editItemSave").onclick=saveEditedItem;
+document.getElementById("editItemModal").addEventListener("click",e=>{if(e.target.id==="editItemModal")closeEditItemModal();});
+["editItemName","editItemPrice"].forEach(id=>document.getElementById(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveEditedItem();}}));
+document.getElementById("itemPrice").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("addItem").click()});
+
+function deleteItem(id){
+ menu=menu.filter(x=>x.id!==id);cart.delete(id);persist();renderFood();renderCart();renderMenuList();toast("Item deleted.");
+}
+
+function requestConfirm(title,text,action){
+ document.getElementById("modalTitle").textContent=title;document.getElementById("modalText").textContent=text;
+ pendingAction=action;document.getElementById("confirmModal").classList.add("show");
+}
+document.getElementById("cancelModal").onclick=()=>{pendingAction=null;document.getElementById("confirmModal").classList.remove("show")};
+document.getElementById("confirmModalBtn").onclick=()=>{const a=pendingAction;pendingAction=null;document.getElementById("confirmModal").classList.remove("show");if(a)a()};
+document.getElementById("confirmModal").addEventListener("click",e=>{if(e.target.id==="confirmModal")document.getElementById("cancelModal").click()});
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+
+/* ---------------- Login / authentication ----------------
+   Backed by Supabase Auth (email + password). Accounts are created
+   by the admin from the Supabase dashboard only — there is no
+   sign-up or self-serve password reset in the app itself.
+   Menu and sales data still live locally on each device (localStorage).
+
+   SINGLE-SESSION LOCK: only one device can be logged in per account
+   at a time. Each successful login writes a fresh random session id
+   to the `active_sessions` table for that user. A realtime subscription
+   watches that row — if a login happens elsewhere, this device sees the
+   id change and is force-logged-out immediately. Requires this one-time
+   SQL setup in the Supabase SQL editor:
+
+   create table if not exists public.active_sessions (
+     user_id uuid primary key references auth.users(id) on delete cascade,
+     session_id text not null,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.active_sessions enable row level security;
+   create policy "select own session" on public.active_sessions
+     for select using (auth.uid() = user_id);
+   create policy "insert own session" on public.active_sessions
+     for insert with check (auth.uid() = user_id);
+   create policy "update own session" on public.active_sessions
+     for update using (auth.uid() = user_id);
+
+   Then in the Supabase dashboard: Database → Replication → turn on
+   realtime for the active_sessions table. Also, under Authentication →
+   Settings, turn OFF "Allow new users to sign up" so accounts can only
+   be created by you. */
+const SUPABASE_URL="https://ruoslccruhjisrkwoksi.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ1b3NsY2NydWhqaXNya3dva3NpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NDM2MzQsImV4cCI6MjEwMzIxOTYzNH0.7SnTkyellSj_yw6MVA6yIyryUm3Ngk5uMJHt7Pfoxng";
+const sb=window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+const KEY_LOCAL_SESSION="quickbill_local_session_id";
+let sessionChannel=null;
+
+/* ---------------- Menu <-> Supabase sync ----------------
+   localStorage stays as the offline cache (billing must keep working with
+   no signal), but whenever we're online it also mirrors the menu to a
+   "menu_sync" table so every device on the same account sees the same
+   menu. Last write wins; a live channel pushes edits to other open
+   devices immediately.
+
+   One-time setup needed in the Supabase SQL editor:
+
+   create table public.menu_sync (
+     user_id uuid primary key references auth.users(id) on delete cascade,
+     menu jsonb not null default '[]',
+     active_categories jsonb not null default '["breakfast","lunch","dinner"]',
+     updated_at timestamptz not null default now()
+   );
+   alter table public.menu_sync enable row level security;
+   create policy "own menu row" on public.menu_sync
+     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+   alter publication supabase_realtime add table public.menu_sync;
+------------------------------------------------------------- */
+let currentUserId=null;
+let menuChannel=null;
+let menuPushTimer=null;
+let lastPushedAt=null; // guards against reacting to our own realtime echo
+
+function scheduleMenuPush(){
+ if(!sb||!currentUserId)return;
+ clearTimeout(menuPushTimer);
+ menuPushTimer=setTimeout(pushMenuToCloud,800);
+}
+async function pushMenuToCloud(){
+ if(!sb||!currentUserId||!navigator.onLine)return;
+ const stamp=new Date().toISOString();
+ try{
+  const{error}=await sb.from("menu_sync").upsert({
+   user_id:currentUserId,menu:menu,active_categories:activeCategories,updated_at:stamp
+  },{onConflict:"user_id"});
+  if(!error)lastPushedAt=stamp;
+ }catch(e){}
+}
+async function pullMenuFromCloud(userId){
+ if(!sb||!navigator.onLine)return;
+ try{
+  const{data,error}=await sb.from("menu_sync").select("menu,active_categories,updated_at").eq("user_id",userId).maybeSingle();
+  if(error||!data)return;
+  applyCloudMenu(data);
+ }catch(e){}
+}
+function applyCloudMenu(data){
+ if(data.updated_at&&data.updated_at===lastPushedAt)return; // our own write, already applied locally
+ if(Array.isArray(data.menu)){
+  menu=data.menu;
+  try{localStorage.setItem(KEY_MENU,JSON.stringify(menu))}catch(e){}
+ }
+ if(Array.isArray(data.active_categories)&&data.active_categories.length){
+  activeCategories=data.active_categories.filter(c=>CATEGORIES.includes(c));
+  if(!activeCategories.length)activeCategories=CATEGORIES.slice();
+  try{localStorage.setItem(KEY_ACTIVE_CATEGORIES,JSON.stringify(activeCategories))}catch(e){}
+ }
+ lastPushedAt=data.updated_at||lastPushedAt;
+ renderCategoryTabs();renderActiveCategoryToggles();renderFood();renderCart();renderMenuList();
+}
+function watchMenu(userId){
+ if(!sb)return;
+ if(menuChannel){try{sb.removeChannel(menuChannel)}catch(e){}menuChannel=null}
+ menuChannel=sb.channel("menu_sync_"+userId)
+  .on("postgres_changes",{event:"*",schema:"public",table:"menu_sync",filter:"user_id=eq."+userId},(payload)=>{
+   if(payload.new)applyCloudMenu(payload.new);
+  })
+  .subscribe();
+}
+/* ---------------------------------------------------------- */
+
+async function handleAuthSubmit(){
+ const errEl=document.getElementById("authError");
+ if(!navigator.onLine){errEl.textContent="You're offline. If you've logged in before, close and reopen the app to continue offline.";return}
+ if(!sb){errEl.textContent="Login service is unavailable. Reconnect to the internet and try again.";return}
+ errEl.textContent="";
+ const email=document.getElementById("authEmail").value.trim();
+ const pass=document.getElementById("authPass").value;
+ if(!email||!pass){errEl.textContent="Enter email and password.";return}
+ const btn=document.getElementById("authSubmit");
+ btn.disabled=true;btn.textContent="LOGGING IN…";
+ const{data,error}=await sb.auth.signInWithPassword({email,password:pass});
+ btn.disabled=false;btn.textContent="LOG IN";
+ if(error){errEl.textContent=error.message;return}
+ await claimSession(data.user.id);
+ unlockApp();
+}
+document.getElementById("authSubmit").addEventListener("click",handleAuthSubmit);
+["authEmail","authPass"].forEach(id=>{
+ document.getElementById(id).addEventListener("keydown",e=>{if(e.key==="Enter")handleAuthSubmit()});
+});
+
+// Writes a brand-new session id for this user/device, kicking any other device off.
+async function claimSession(userId){
+ if(!sb)return;
+ currentUserId=userId;
+ const sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"s_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+ try{localStorage.setItem(KEY_LOCAL_SESSION,sessionId)}catch(e){}
+ try{
+  await sb.from("active_sessions").upsert({user_id:userId,session_id:sessionId,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ }catch(e){}
+ watchSession(userId,sessionId);
+ startSessionPolling(userId);
+ await pullMenuFromCloud(userId);
+ watchMenu(userId);
+}
+
+// Subscribes to changes on this user's session row; force-logout if it no longer matches.
+function watchSession(userId,localSessionId){
+ if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}
+ sessionChannel=sb.channel("active_sessions_"+userId)
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"active_sessions",filter:"user_id=eq."+userId},(payload)=>{
+   if(payload.new&&payload.new.session_id!==localSessionId){
+    forceLogout("Logged in on another device","This account was just used to log in somewhere else, so you've been signed out here.");
+   }
+  })
+  .subscribe();
+}
+
+async function forceLogout(title,text){
+ if(sessionChannel){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}
+ if(menuChannel){try{sb.removeChannel(menuChannel)}catch(e){}menuChannel=null}
+ stopSessionPolling();
+ clearTimeout(menuPushTimer);
+ currentUserId=null;lastPushedAt=null;
+ try{localStorage.removeItem(KEY_LOCAL_SESSION)}catch(e){}
+ await sb.auth.signOut();
+ lockApp();
+ if(title)requestConfirm(title,text,()=>{});
+}
+
+// --- Backup checks, in case the realtime websocket drops (backgrounded tab, phone
+// screen locked, flaky network, etc). Runs on an interval AND whenever the app
+// comes back to the foreground, so a device gets logged out even if it missed
+// the live push notification. ---
+let pollTimer=null;
+function startSessionPolling(userId){
+ stopSessionPolling();
+ pollTimer=setInterval(()=>verifySessionStillOurs(userId),25000);
+}
+function stopSessionPolling(){
+ if(pollTimer){clearInterval(pollTimer);pollTimer=null}
+}
+async function verifySessionStillOurs(userId){
+ if(document.body.classList.contains("locked"))return;
+ const localId=(()=>{try{return localStorage.getItem(KEY_LOCAL_SESSION)}catch(e){return null}})();
+ if(!localId)return;
+ try{
+  const{data:row,error}=await sb.from("active_sessions").select("session_id").eq("user_id",userId).maybeSingle();
+  if(error)return;
+  if(row&&row.session_id!==localId){
+   forceLogout("Logged in on another device","This account was just used to log in somewhere else, so you've been signed out here.");
+  }
+ }catch(e){}
+}
+async function verifyOnlineAuth(){
+ if(!sb||!navigator.onLine||document.body.classList.contains("locked"))return;
+ try{
+  const{data}=await sb.auth.getSession();
+  if(data&&data.session){
+   await verifySessionStillOurs(data.session.user.id);
+   if(!currentUserId){
+    currentUserId=data.session.user.id;
+    await pullMenuFromCloud(currentUserId);
+    watchMenu(currentUserId);
+   }else{
+    scheduleMenuPush(); // push anything edited while offline
+   }
+  }
+ }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")verifyOnlineAuth();
+});
+window.addEventListener("focus",()=>verifyOnlineAuth());
+window.addEventListener("online",()=>{
+ updateOfflineStatus();
+ verifyOnlineAuth();
+});
+window.addEventListener("offline",updateOfflineStatus);
+
+function unlockApp(){
+ document.body.classList.remove("locked");
+ document.getElementById("authOverlay").classList.add("hidden");
+ document.getElementById("logoutBtn").classList.remove("hidden");
+}
+function lockApp(){
+ document.body.classList.add("locked");
+ document.getElementById("authOverlay").classList.remove("hidden");
+ document.getElementById("logoutBtn").classList.add("hidden");
+ document.getElementById("authError").textContent="";
+ document.getElementById("authEmail").value="";
+ document.getElementById("authPass").value="";
+ setTimeout(()=>document.getElementById("authEmail").focus(),50);
+}
+document.getElementById("logoutBtn").addEventListener("click",()=>{
+ requestConfirm("Log out?","You'll need your email and password to get back in.",async()=>{
+  if(sessionChannel&&sb){try{sb.removeChannel(sessionChannel)}catch(e){}sessionChannel=null}
+  if(menuChannel&&sb){try{sb.removeChannel(menuChannel)}catch(e){}menuChannel=null}
+  stopSessionPolling();
+  clearTimeout(menuPushTimer);
+  currentUserId=null;lastPushedAt=null;
+  try{localStorage.removeItem(KEY_LOCAL_SESSION)}catch(e){}
+  if(sb&&navigator.onLine){try{await sb.auth.signOut()}catch(e){}}
+  lockApp();
+ });
+});
+function getLocalSessionId(){try{return localStorage.getItem(KEY_LOCAL_SESSION)}catch(e){return null}}
+function updateOfflineStatus(){
+ const tag=document.getElementById("offlineStatus");
+ if(!tag)return;
+ const offline=!navigator.onLine;
+ tag.textContent=offline?"Offline · data saved on this device":"Online";
+ tag.classList.toggle("offline",offline);
+ tag.classList.toggle("hidden",false);
+}
+async function checkAuthOnLoad(){
+ const localId=getLocalSessionId();
+ // Critical offline path: never block a previously authenticated device on Supabase/network.
+ if(!navigator.onLine){
+  if(localId){unlockApp();updateOfflineStatus();return}
+  lockApp();
+  document.getElementById("authError").textContent="No internet connection. Log in once while online, then QuickBill can work offline.";
+  updateOfflineStatus();
+  return;
+ }
+ if(!sb){
+  if(localId){unlockApp();updateOfflineStatus();return}
+  lockApp();
+  document.getElementById("authError").textContent="Login service is unavailable. Please reconnect and try again.";
+  updateOfflineStatus();
+  return;
+ }
+ try{
+  const{data}=await sb.auth.getSession();
+  if(!data||!data.session){
+   lockApp();
+   updateOfflineStatus();
+   return;
+  }
+  const userId=data.session.user.id;
+  const{data:row,error}=await sb.from("active_sessions").select("session_id").eq("user_id",userId).maybeSingle();
+  if(error){
+   // Network/database check failed after a valid local auth session. Do not trap the owner at login.
+   if(localId){unlockApp();updateOfflineStatus();return}
+   lockApp();return;
+  }
+  if(!row){
+   await claimSession(userId);
+   unlockApp();
+  }else if(localId&&row.session_id===localId){
+   currentUserId=userId;
+   watchSession(userId,localId);
+   startSessionPolling(userId);
+   await pullMenuFromCloud(userId);
+   watchMenu(userId);
+   unlockApp();
+  }else{
+   await sb.auth.signOut();
+   lockApp();
+  }
+ }catch(e){
+  if(localId){unlockApp();}else{lockApp();document.getElementById("authError").textContent="Unable to connect. Please check your internet connection.";}
+ }
+ updateOfflineStatus();
+}
+if(sb)sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"&&navigator.onLine)lockApp();});
+/* ---------------------------------------------------------- */
+
+function init(){
+ const seen=new Set();
+ menu=menu.map((x,i)=>{
+  let id=String(x.id||"item_"+i+"_"+Date.now());
+  while(seen.has(id))id+="x";
+  seen.add(id);
+  const category=CATEGORIES.includes(x.category)?x.category:"breakfast";
+  return {id,name:String(x.name||"Item").trim()||"Item",price:Math.max(1,Math.round(Number(x.price)||1)),category};
+ });
+ persist();
+ document.getElementById("dateText").textContent=new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+ selectedCategory=loadSelectedCategory();
+ lastCheckedSlot=timeSlot();
+ renderCategoryTabs();
+ renderActiveCategoryToggles();
+ renderFood();renderCart();renderSales();renderMenuList();updateOfflineStatus();
+}
+init();
+
+checkAuthOnLoad();
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ });
+}
+
+let deferredInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",(e)=>{
+ e.preventDefault();
+ deferredInstallPrompt=e;
+ document.getElementById("installBtn").classList.remove("hidden");
+});
+document.getElementById("installBtn").addEventListener("click",async()=>{
+ if(!deferredInstallPrompt)return;
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;
+ document.getElementById("installBtn").classList.add("hidden");
+});
+window.addEventListener("appinstalled",()=>{
+ document.getElementById("installBtn").classList.add("hidden");
+});
+
+</script>
+</body>
+</html>
